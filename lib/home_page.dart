@@ -141,9 +141,11 @@ class _HomePageState extends State<HomePage> {
 
     if (nextTitle.isEmpty) return;
     if (session.mode == SessionMode.conversation && nextOutline.isEmpty) return;
+    final titleChanged = nextTitle != session.title;
 
     setState(() {
       session.title = nextTitle;
+      session.titleEditedByUser = session.titleEditedByUser || titleChanged;
       session.outline = nextOutline;
     });
     await SessionSyncService.saveSession(session);

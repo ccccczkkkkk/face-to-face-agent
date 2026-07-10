@@ -4,6 +4,16 @@ enum SessionSyncStatus { synced, pending, failed }
 
 String _nowIso() => DateTime.now().toUtc().toIso8601String();
 
+bool _titleEditedByUserFromJson(Map<String, dynamic> json) {
+  final stored = json['titleEditedByUser'];
+  if (stored is bool) return stored;
+
+  final mode = (json['mode'] ?? 'conversation').toString();
+  final title = (json['title'] ?? '').toString().trim();
+  if (mode != 'subtitle') return true;
+  return !{'', 'Untitled', 'Subtitle Mode', '字幕模式', '字幕モード'}.contains(title);
+}
+
 String _stringOrEmpty(dynamic value) => value?.toString() ?? '';
 
 String _timestampFromSessionId(String id) {
@@ -199,6 +209,7 @@ class SummaryEntry {
 class ConversationSession {
   String id;
   String title;
+  bool titleEditedByUser;
   String outline;
   SessionMode mode;
   String createdAt;
@@ -221,6 +232,7 @@ class ConversationSession {
   ConversationSession({
     required this.id,
     required this.title,
+    this.titleEditedByUser = false,
     required this.outline,
     this.mode = SessionMode.conversation,
     String? createdAt,
@@ -256,6 +268,7 @@ class ConversationSession {
       title: _stringOrEmpty(json['title']).isNotEmpty
           ? _stringOrEmpty(json['title'])
           : 'Untitled',
+      titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
       mode: switch ((json['mode'] ?? 'conversation').toString()) {
         'subtitle' => SessionMode.subtitle,
@@ -322,6 +335,7 @@ class ConversationSession {
     return {
       'id': id,
       'title': title,
+      'titleEditedByUser': titleEditedByUser,
       'outline': outline,
       'mode': mode.name,
       'createdAt': createdAt,
@@ -343,6 +357,17 @@ class ConversationSession {
   }
 
   bool get isDeleted => deletedAt.trim().isNotEmpty;
+
+  bool get hasDefaultSubtitleTitle {
+    if (mode != SessionMode.subtitle) return false;
+    return {
+      '',
+      'Untitled',
+      'Subtitle Mode',
+      '字幕模式',
+      '字幕モード',
+    }.contains(title.trim());
+  }
 
   DateTime get createdDate => _parseIsoOrFallback(createdAt, id);
 

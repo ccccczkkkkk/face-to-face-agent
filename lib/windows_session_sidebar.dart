@@ -129,9 +129,15 @@ class WindowsSessionSidebar extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: selectedPageIndex == 0
-                            ? _buildMainPage()
-                            : (secondaryPage ?? _buildMainPage()),
+                        child: showPageRail
+                            ? IndexedStack(
+                                index: selectedPageIndex,
+                                children: [
+                                  _buildMainPage(),
+                                  secondaryPage ?? const SizedBox.shrink(),
+                                ],
+                              )
+                            : _buildMainPage(),
                       ),
                       if (showPageRail) ...[
                         const SizedBox(width: 8),
@@ -152,6 +158,18 @@ class WindowsSessionSidebar extends StatelessWidget {
   }
 
   Widget _buildMainPage() {
+    if (showPageRail) {
+      return Column(
+        children: [
+          Expanded(child: transcriptCard),
+          const SizedBox(height: 10),
+          Expanded(child: translationCard),
+          const SizedBox(height: 10),
+          Expanded(child: replyCard),
+        ],
+      );
+    }
+
     return SingleChildScrollView(
       child: Column(
         children: [

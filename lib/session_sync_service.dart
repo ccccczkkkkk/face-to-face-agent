@@ -187,6 +187,14 @@ class SessionSyncService {
         continue;
       }
 
+      if (!local.titleEditedByUser &&
+          local.hasDefaultSubtitleTitle &&
+          !remote.hasDefaultSubtitleTitle &&
+          remote.title.trim().isNotEmpty) {
+        local.title = remote.title;
+        local.markChanged();
+      }
+
       // Same-id sessions are snapshots. Prefer the snapshot that contains more
       // transcript/translation/summary content, but never overwrite a local
       // pending edit with a remote snapshot.

@@ -56,7 +56,8 @@ class _WsTestPageState extends State<WsTestPage> {
   bool _socketWritable = false;
   int _connectionGeneration = 0;
   bool _finishingBeforeExit = false;
-  Completer<void>? _finalizeCompleter;
+  int _finalizeRequestSequence = 0;
+  final Map<String, Completer<void>> _finalizeWaiters = {};
   bool _loggedFirstAudioChunk = false;
   bool _loggedFirstRawPcmChunk = false;
 
@@ -701,6 +702,8 @@ class _WsTestPageState extends State<WsTestPage> {
         final cfg = {
           'type': 'config',
           'session_id': widget.session.id,
+          'title': widget.session.title,
+          'title_edited_by_user': widget.session.titleEditedByUser,
           'outline': _outlineCtl.text,
           'mode': widget.session.mode.name,
           'transcription_language': _transcriptionLanguage,
@@ -713,7 +716,6 @@ class _WsTestPageState extends State<WsTestPage> {
           setState(() => _connected = true);
         }
         _socketWritable = true;
-        _finalizeCompleter = null;
         unawaited(_syncAndroidStatusNotification());
         _scheduleSessionPersist(delay: Duration.zero);
         return true;
@@ -759,8 +761,20 @@ class _WsTestPageState extends State<WsTestPage> {
               return;
             }
             if (type == 'finalize_complete') {
-              _completeFinalizeWaiter();
-              _log('Server finalize complete');
+              final suggestedTitle = (obj['suggested_title'] ?? '')
+                  .toString()
+                  .trim();
+              if (suggestedTitle.isNotEmpty &&
+                  !widget.session.titleEditedByUser) {
+                setState(() => widget.session.title = suggestedTitle);
+                _scheduleSessionPersist(delay: Duration.zero);
+              }
+              _completeFinalizeWaiter(
+                requestId: (obj['request_id'] ?? '').toString(),
+              );
+              _log(
+                'Server finalize complete (${(obj['reason'] ?? '').toString()})',
+              );
               return;
             }
             final decision = _captureAutoScrollDecision();
@@ -845,7 +859,7 @@ class _WsTestPageState extends State<WsTestPage> {
           return;
         }
         _socketWritable = false;
-        _completeFinalizeWaiter();
+        _completeAllFinalizeWaiters();
         _log('ERROR: $e');
         if (mounted) {
           setState(() => _connected = false);
@@ -857,7 +871,7 @@ class _WsTestPageState extends State<WsTestPage> {
           return;
         }
         _socketWritable = false;
-        _completeFinalizeWaiter();
+        _completeAllFinalizeWaiters();
         final wasRecording = _isPrimaryRecordingOn;
         _log(
           wasRecording
@@ -880,7 +894,7 @@ class _WsTestPageState extends State<WsTestPage> {
     if (expectedChannel == null || identical(_channel, expectedChannel)) {
       _connectionGeneration++;
       _socketWritable = false;
-      _completeFinalizeWaiter();
+      _completeAllFinalizeWaiters();
       _channel = null;
       if (mounted) {
         setState(() => _connected = false);
@@ -913,31 +927,50 @@ class _WsTestPageState extends State<WsTestPage> {
     return _connected && _socketWritable && _isCurrentChannel(channel);
   }
 
-  void _completeFinalizeWaiter() {
-    final completer = _finalizeCompleter;
+  void _completeFinalizeWaiter({String requestId = ''}) {
+    Completer<void>? completer;
+    if (requestId.isNotEmpty) {
+      completer = _finalizeWaiters.remove(requestId);
+    } else if (_finalizeWaiters.isNotEmpty) {
+      final fallbackId = _finalizeWaiters.keys.first;
+      completer = _finalizeWaiters.remove(fallbackId);
+    }
     if (completer != null && !completer.isCompleted) {
       completer.complete();
+    }
+  }
+
+  void _completeAllFinalizeWaiters() {
+    final waiters = _finalizeWaiters.values.toList();
+    _finalizeWaiters.clear();
+    for (final completer in waiters) {
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
     }
   }
 
   Future<void> _requestServerFinalize({
     required String reason,
     Duration timeout = const Duration(seconds: 3),
-    bool waitForComplete = true,
   }) async {
     final channel = _channel;
     if (channel == null || !_isSocketWritableFor(channel)) {
       return;
     }
 
-    final completer = waitForComplete ? Completer<void>() : null;
-    if (completer != null) {
-      _finalizeCompleter = completer;
-    }
+    final requestId = 'finalize_${++_finalizeRequestSequence}';
+    final completer = Completer<void>();
+    _finalizeWaiters[requestId] = completer;
     try {
-      channel.sink.add(jsonEncode({'type': 'finalize', 'reason': reason}));
+      channel.sink.add(
+        jsonEncode({
+          'type': 'finalize',
+          'reason': reason,
+          'request_id': requestId,
+        }),
+      );
       _log('SENT finalize ($reason)');
-      if (completer == null) return;
       await completer.future.timeout(timeout);
     } on TimeoutException {
       if (_isCurrentChannel(channel)) {
@@ -948,9 +981,7 @@ class _WsTestPageState extends State<WsTestPage> {
     } catch (e) {
       _log('Server finalize failed: $e');
     } finally {
-      if (completer != null && identical(_finalizeCompleter, completer)) {
-        _finalizeCompleter = null;
-      }
+      _finalizeWaiters.remove(requestId);
     }
   }
 
@@ -989,8 +1020,8 @@ class _WsTestPageState extends State<WsTestPage> {
 
     // A fresh socket per recording avoids stale finalize/reset state leaking
     // into the next capture when the user switches audio sources quickly.
-    if (_channel != null || _connected || _finalizeCompleter != null) {
-      if (_finalizeCompleter != null && _channel != null) {
+    if (_channel != null || _connected || _finalizeWaiters.isNotEmpty) {
+      if (_finalizeWaiters.isNotEmpty && _channel != null) {
         _detachCurrentSocketForNewRecording();
       } else {
         _disconnect();
@@ -1051,8 +1082,13 @@ class _WsTestPageState extends State<WsTestPage> {
     await _stopLocalCaptureOnly();
     final finalizeChannel = _channel;
     if (finalizeChannel != null && _isSocketWritableFor(finalizeChannel)) {
-      await _requestServerFinalize(reason: finalizeReason);
-      _disconnect(expectedChannel: finalizeChannel);
+      await _requestServerFinalize(
+        reason: finalizeReason,
+        timeout: const Duration(seconds: 10),
+      );
+      if (!_finishingBeforeExit) {
+        _disconnect(expectedChannel: finalizeChannel);
+      }
     }
   }
 
@@ -1071,11 +1107,14 @@ class _WsTestPageState extends State<WsTestPage> {
       if (_isPrimaryRecordingOn) {
         await _stopLocalCaptureOnly();
       }
-      if (_connected) {
+      if (!_connected || _channel == null) {
+        await _connect();
+      }
+      if (_connected && _channel != null) {
         final finalizeChannel = _channel;
         await _requestServerFinalize(
           reason: 'page_exit',
-          waitForComplete: false,
+          timeout: const Duration(seconds: 45),
         );
         _disconnect(expectedChannel: finalizeChannel);
       }
@@ -1210,7 +1249,7 @@ class _WsTestPageState extends State<WsTestPage> {
   @override
   void dispose() {
     _socketWritable = false;
-    _completeFinalizeWaiter();
+    _completeAllFinalizeWaiters();
     unawaited(_flutterMicSub?.cancel());
     _flutterMicSub = null;
     unawaited(_nativeMicSub?.cancel());
@@ -1812,59 +1851,60 @@ class _WsTestPageState extends State<WsTestPage> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: _mobileSubtitlePageIndex == 0
-                ? ListView(
-                    children: [
-                      _historyCard(
-                        title: _transcriptionCardTitle,
-                        items: _jaHistory,
-                        currentLine: _jaCurrentLine,
-                        controller: _jaScrollController,
-                        height: 120,
-                        trailing: _buildTranscriptionTrailing(
-                          compact: false,
-                          copyItems: _jaHistory,
+            child: IndexedStack(
+              index: _mobileSubtitlePageIndex,
+              children: [
+                ListView(
+                  children: [
+                    _historyCard(
+                      title: _transcriptionCardTitle,
+                      items: _jaHistory,
+                      currentLine: _jaCurrentLine,
+                      controller: _jaScrollController,
+                      height: 120,
+                      trailing: _buildTranscriptionTrailing(
+                        compact: false,
+                        copyItems: _jaHistory,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _historyCard(
+                      title: _translationCardTitle,
+                      items: _zhHistory,
+                      controller: _zhScrollController,
+                      height: 120,
+                      trailing: _buildCardTrailing(
+                        compact: false,
+                        copyItems: _zhHistory,
+                        logLabel: 'translation',
+                        control: _buildLanguageDropdown(
+                          value: _translationLanguage,
+                          labels: _translationLanguageLabels,
+                          onChanged: (value) {
+                            _setTranslationLanguage(value);
+                          },
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      _historyCard(
-                        title: _translationCardTitle,
-                        items: _zhHistory,
-                        controller: _zhScrollController,
-                        height: 120,
-                        trailing: _buildCardTrailing(
-                          compact: false,
-                          copyItems: _zhHistory,
-                          logLabel: 'translation',
-                          control: _buildLanguageDropdown(
-                            value: _translationLanguage,
-                            labels: _translationLanguageLabels,
-                            onChanged: (value) {
-                              _setTranslationLanguage(value);
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      _historyCard(
-                        title: _replyCardTitle,
-                        items: _replyItems,
-                        controller: _suggestionScrollController,
-                        height: 360,
-                        trailing: _buildReplyTrailing(compact: false),
-                      ),
-                    ],
-                  )
-                : _buildImportantEventsPage(),
+                    ),
+                    const SizedBox(height: 10),
+                    _historyCard(
+                      title: _replyCardTitle,
+                      items: _replyItems,
+                      controller: _suggestionScrollController,
+                      height: 360,
+                      trailing: _buildReplyTrailing(compact: false),
+                    ),
+                  ],
+                ),
+                _buildImportantEventsPage(),
+              ],
+            ),
           ),
         ),
         NavigationBar(
           selectedIndex: _mobileSubtitlePageIndex,
           onDestinationSelected: (index) {
             setState(() => _mobileSubtitlePageIndex = index);
-            if (index == 0) {
-              _scrollAllHistoryToBottom(jump: true);
-            }
           },
           destinations: [
             NavigationDestination(
@@ -1993,9 +2033,6 @@ class _WsTestPageState extends State<WsTestPage> {
       selectedPageIndex: _windowsSidebarPageIndex,
       onPageSelected: (index) {
         setState(() => _windowsSidebarPageIndex = index);
-        if (index == 0) {
-          _scrollAllHistoryToBottom(jump: true);
-        }
       },
       transcriptCard: _historyCard(
         title: _transcriptionCardTitle,
