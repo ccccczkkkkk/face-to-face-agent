@@ -429,7 +429,7 @@ class _WsTestPageState extends State<WsTestPage> {
       _isWindowsConversationMode &&
       _windowsRecordingMode == WindowsRecordingMode.systemLoopbackWithMic;
 
-  String get _sessionNotificationModeLabel {
+  String get _sessionModeLabel {
     final l10n = AppLocalizations.of(context)!;
     return switch (widget.session.mode) {
       SessionMode.conversation => l10n.sessionModeConversation,
@@ -648,7 +648,7 @@ class _WsTestPageState extends State<WsTestPage> {
       if (!mounted) return;
 
       final l10n = AppLocalizations.of(context)!;
-      final mode = _sessionNotificationModeLabel;
+      final mode = _sessionModeLabel;
       final recording = _isPrimaryRecordingOn;
       final text = recording
           ? l10n.androidNotificationRecording(mode)
@@ -717,7 +717,6 @@ class _WsTestPageState extends State<WsTestPage> {
         }
         _socketWritable = true;
         unawaited(_syncAndroidStatusNotification());
-        _scheduleSessionPersist(delay: Duration.zero);
         return true;
       } catch (e) {
         lastError = e;
@@ -1768,7 +1767,7 @@ class _WsTestPageState extends State<WsTestPage> {
       child: Scaffold(
         backgroundColor: _pageBg,
         appBar: AppBar(
-          title: Text(l10n.sessionPageTitle),
+          title: Text(_sessionModeLabel),
           actions: [
             if (_isWindowsDesktop) _buildWindowsRecordingMenu(l10n),
             if (_isAndroidSubtitleMode) _buildAndroidSubtitleAudioMenu(l10n),
@@ -1854,45 +1853,51 @@ class _WsTestPageState extends State<WsTestPage> {
             child: IndexedStack(
               index: _mobileSubtitlePageIndex,
               children: [
-                ListView(
+                Column(
                   children: [
-                    _historyCard(
-                      title: _transcriptionCardTitle,
-                      items: _jaHistory,
-                      currentLine: _jaCurrentLine,
-                      controller: _jaScrollController,
-                      height: 120,
-                      trailing: _buildTranscriptionTrailing(
-                        compact: false,
-                        copyItems: _jaHistory,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _historyCard(
-                      title: _translationCardTitle,
-                      items: _zhHistory,
-                      controller: _zhScrollController,
-                      height: 120,
-                      trailing: _buildCardTrailing(
-                        compact: false,
-                        copyItems: _zhHistory,
-                        logLabel: 'translation',
-                        control: _buildLanguageDropdown(
-                          value: _translationLanguage,
-                          labels: _translationLanguageLabels,
-                          onChanged: (value) {
-                            _setTranslationLanguage(value);
-                          },
+                    Expanded(
+                      child: _historyCard(
+                        title: _transcriptionCardTitle,
+                        items: _jaHistory,
+                        currentLine: _jaCurrentLine,
+                        controller: _jaScrollController,
+                        height: null,
+                        trailing: _buildTranscriptionTrailing(
+                          compact: false,
+                          copyItems: _jaHistory,
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _historyCard(
-                      title: _replyCardTitle,
-                      items: _replyItems,
-                      controller: _suggestionScrollController,
-                      height: 360,
-                      trailing: _buildReplyTrailing(compact: false),
+                    Expanded(
+                      child: _historyCard(
+                        title: _translationCardTitle,
+                        items: _zhHistory,
+                        controller: _zhScrollController,
+                        height: null,
+                        trailing: _buildCardTrailing(
+                          compact: false,
+                          copyItems: _zhHistory,
+                          logLabel: 'translation',
+                          control: _buildLanguageDropdown(
+                            value: _translationLanguage,
+                            labels: _translationLanguageLabels,
+                            onChanged: (value) {
+                              _setTranslationLanguage(value);
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: _historyCard(
+                        title: _replyCardTitle,
+                        items: _replyItems,
+                        controller: _suggestionScrollController,
+                        height: null,
+                        trailing: _buildReplyTrailing(compact: false),
+                      ),
                     ),
                   ],
                 ),
@@ -2180,7 +2185,7 @@ class _WsTestPageState extends State<WsTestPage> {
                                       ),
                                       const SizedBox(height: 4),
                                     ],
-                                    SelectableText(
+                                    _StableContextSelectableText(
                                       text,
                                       style: const TextStyle(
                                         fontSize: 12,
@@ -2335,7 +2340,7 @@ class _WsTestPageState extends State<WsTestPage> {
                           : _surfaceMuted,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: SelectableText(
+                    child: _StableContextSelectableText(
                       items[i],
                       style: TextStyle(
                         color: const Color(0xFF262936),
@@ -2353,7 +2358,7 @@ class _WsTestPageState extends State<WsTestPage> {
                       color: _accentSoft,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: SelectableText(
+                    child: _StableContextSelectableText(
                       currentLine,
                       style: const TextStyle(
                         color: _accentText,
@@ -2462,6 +2467,40 @@ class _WsTestPageState extends State<WsTestPage> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _StableContextSelectableText extends StatefulWidget {
+  const _StableContextSelectableText(this.data, {this.style});
+
+  final String data;
+  final TextStyle? style;
+
+  @override
+  State<_StableContextSelectableText> createState() =>
+      _StableContextSelectableTextState();
+}
+
+class _StableContextSelectableTextState
+    extends State<_StableContextSelectableText> {
+  TextSelectionToolbarAnchors? _contextMenuAnchors;
+
+  @override
+  Widget build(BuildContext context) {
+    return SelectableText(
+      widget.data,
+      style: widget.style,
+      onSelectionChanged: (_, cause) {
+        if (cause != null) _contextMenuAnchors = null;
+      },
+      contextMenuBuilder: (context, editableTextState) {
+        _contextMenuAnchors ??= editableTextState.contextMenuAnchors;
+        return AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: _contextMenuAnchors!,
+          buttonItems: editableTextState.contextMenuButtonItems,
+        );
+      },
     );
   }
 }

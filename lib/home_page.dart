@@ -35,7 +35,7 @@ class _HomePageState extends State<HomePage> {
 
     final loaded = await SessionSyncService.loadSessions();
     if (!mounted) return;
-    _appendNewSessionsOnly(loaded);
+    _mergeSyncedSessionsIntoView(loaded);
   }
 
   void _replaceSessions(List<ConversationSession> sessions) {
@@ -46,20 +46,36 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _appendNewSessionsOnly(List<ConversationSession> sessions) {
+  void _mergeSyncedSessionsIntoView(List<ConversationSession> sessions) {
+    final incomingById = <String, ConversationSession>{
+      for (final session in sessions) session.id: session,
+    };
     final existingIds = _sessions.map((session) => session.id).toSet();
     final additions = sessions
         .where((session) => !existingIds.contains(session.id))
         .toList();
-    if (additions.isEmpty) return;
+    var hasUpdates = additions.isNotEmpty;
+
+    for (final current in _sessions) {
+      final incoming = incomingById[current.id];
+      if (incoming != null &&
+          (incoming.updatedAt != current.updatedAt ||
+              incoming.title != current.title ||
+              incoming.titleEditedByUser != current.titleEditedByUser ||
+              incoming.syncStatus != current.syncStatus ||
+              incoming.lastSyncedAt != current.lastSyncedAt)) {
+        hasUpdates = true;
+        break;
+      }
+    }
+    if (!hasUpdates) return;
 
     setState(() {
-      _sessions.addAll(additions);
-      _sessions.sort((a, b) {
-        final createdCompare = b.createdDate.compareTo(a.createdDate);
-        if (createdCompare != 0) return createdCompare;
-        return b.changedDate.compareTo(a.changedDate);
-      });
+      for (var index = 0; index < _sessions.length; index++) {
+        final incoming = incomingById[_sessions[index].id];
+        if (incoming != null) _sessions[index] = incoming;
+      }
+      _sessions.insertAll(0, additions);
     });
   }
 
@@ -320,7 +336,6 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted) return;
     setState(() {});
-    await SessionSyncService.saveSession(session);
   }
 
   Future<void> _showCreateModePicker() async {

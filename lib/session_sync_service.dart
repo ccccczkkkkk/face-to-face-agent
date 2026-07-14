@@ -187,13 +187,12 @@ class SessionSyncService {
         continue;
       }
 
-      if (!local.titleEditedByUser &&
-          local.hasDefaultSubtitleTitle &&
-          !remote.hasDefaultSubtitleTitle &&
-          remote.title.trim().isNotEmpty) {
-        local.title = remote.title;
-        local.markChanged();
-      }
+      final localWasPending = _needsPush(local);
+      final useRemoteTitle = _shouldUseRemoteTitle(local, remote);
+      final mergedTitle = useRemoteTitle ? remote.title : local.title;
+      final mergedTitleEditedByUser = useRemoteTitle
+          ? remote.titleEditedByUser
+          : local.titleEditedByUser;
 
       // Same-id sessions are snapshots. Prefer the snapshot that contains more
       // transcript/translation/summary content, but never overwrite a local
@@ -202,12 +201,33 @@ class SessionSyncService {
       final remoteScore = _contentScore(remote);
       if (localScore > remoteScore) {
         local.markChanged();
-      } else if (remoteScore > localScore && !_needsPush(local)) {
+      } else if (remoteScore > localScore && !localWasPending) {
         byId[remote.id] = remote;
+      }
+
+      final merged = byId[remote.id]!;
+      if (merged.title != mergedTitle ||
+          merged.titleEditedByUser != mergedTitleEditedByUser) {
+        merged.title = mergedTitle;
+        merged.titleEditedByUser = mergedTitleEditedByUser;
+        merged.markChanged();
       }
     }
 
     return _allSorted(byId.values);
+  }
+
+  static bool _shouldUseRemoteTitle(
+    ConversationSession local,
+    ConversationSession remote,
+  ) {
+    if (remote.title.trim().isEmpty || remote.title == local.title) {
+      return false;
+    }
+    if (local.titleEditedByUser != remote.titleEditedByUser) {
+      return remote.titleEditedByUser;
+    }
+    return remote.changedDate.isAfter(local.changedDate);
   }
 
   static List<ConversationSession> _visibleSorted(
