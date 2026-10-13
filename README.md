@@ -82,6 +82,21 @@ build/windows/x64/runner/Release/
 
 Do not copy only `face_agent.exe`; keep the `data` folder and DLL files together.
 
+### Release Versions
+
+`pubspec.yaml` is the version source: `1.0.0+1` means version `1.0.0`, build `1`. The local, Git-ignored `build-release.cmd` / `build-release.ps1` scripts can prepare the next version and package both platforms:
+
+```powershell
+.\build-release.cmd -Bump patch -VersionOnly
+git add pubspec.yaml
+git commit -m "Prepare release version"
+.\build-release.cmd -CreateTag
+```
+
+`-Bump minor`, `-Bump major`, and `-Bump build` are also supported. `-Version 1.1.0 -VersionOnly` sets an explicit version and increments the build number; `-BuildNumber` can specify a higher number. A normal build keeps the current version. Use `-OutputDirectory` for a custom destination and `-JdkHome` for JDK 17/21.
+
+The default output is `dist/face_agent-v1.0.1-build2-<timestamp>-<suffix>/`. `build-result.json` records the version, build number, Git commit/branch, working-tree state, and each platform's result. `-CreateTag` creates the local annotated tag `v1.0.1` only after both builds succeed from clean, unchanged committed source. Tags are never overwritten or pushed automatically. Build without `-CreateTag` for testing or partial builds.
+
 ### Project Structure
 
 - `lib/home_page.dart`: home page and session list
@@ -170,6 +185,21 @@ build/windows/x64/runner/Release/
 
 不要只复制 `face_agent.exe`，需要把 `data` 文件夹和 DLL 文件一起保留。
 
+### 版本与发布
+
+版本统一保存在 `pubspec.yaml`，例如 `1.0.0+1` 表示版本号 `1.0.0`、构建编号 `1`。本地的 `build-release.cmd` / `build-release.ps1` 已加入 Git 忽略规则，可以准备新版本并打包两端：
+
+```powershell
+.\build-release.cmd -Bump patch -VersionOnly
+git add pubspec.yaml
+git commit -m "Prepare release version"
+.\build-release.cmd -CreateTag
+```
+
+还支持 `-Bump minor`、`-Bump major`、`-Bump build`。`-Version 1.1.0 -VersionOnly` 可以指定版本号并自动增加构建编号，`-BuildNumber` 可以指定更大的编号。普通打包保持现有版本。`-OutputDirectory` 指定输出目录，`-JdkHome` 指定 JDK 17/21。
+
+默认输出为 `dist/face_agent-v1.0.1-build2-<时间戳>-<随机后缀>/`。`build-result.json` 记录版本、构建编号、Git commit/分支、工作树状态及两端结果。使用 `-CreateTag` 时，只有已提交的源码保持干净、构建期间没有变化且两端均成功，才创建本地注释标签 `v1.0.1`；不会覆盖已有标签或自动推送。测试和只完成一端的构建可以不加 `-CreateTag`。
+
 ### 项目结构
 
 - `lib/home_page.dart`: 首页和会话列表
@@ -257,6 +287,21 @@ build/windows/x64/runner/Release/
 ```
 
 `face_agent.exe` だけでなく、`data` フォルダと DLL ファイルも一緒に配置してください。
+
+### バージョンとリリース
+
+バージョンは `pubspec.yaml` で管理します。`1.0.0+1` はバージョン `1.0.0`、ビルド番号 `1` を表します。Git の対象外にしているローカルの `build-release.cmd` / `build-release.ps1` で、バージョンの更新と両プラットフォームのパッケージ作成ができます。
+
+```powershell
+.\build-release.cmd -Bump patch -VersionOnly
+git add pubspec.yaml
+git commit -m "Prepare release version"
+.\build-release.cmd -CreateTag
+```
+
+`-Bump minor`、`-Bump major`、`-Bump build` にも対応します。`-Version 1.1.0 -VersionOnly` は指定バージョンに変更してビルド番号を増やし、`-BuildNumber` ではより大きい番号を指定できます。通常のビルドは現在のバージョンを維持します。出力先は `-OutputDirectory`、JDK 17/21 は `-JdkHome` で指定できます。
+
+標準の出力先は `dist/face_agent-v1.0.1-build2-<日時>-<接尾辞>/` です。`build-result.json` にバージョン、ビルド番号、Git commit・ブランチ、作業ツリーの状態と両プラットフォームの結果を記録します。`-CreateTag` は、コミット済みの作業ツリーがクリーンでビルド中に変更されず、両方のビルドが成功した場合のみ、ローカルの注釈付きタグ `v1.0.1` を作成します。既存タグの上書きや自動 push は行いません。テストや片方だけのビルドでは `-CreateTag` を省略してください。
 
 ### プロジェクト構成
 
