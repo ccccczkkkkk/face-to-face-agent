@@ -136,23 +136,11 @@ abstract class AppLocalizations {
   /// **'编辑会话'**
   String get sessionEditDialogTitle;
 
-  /// No description provided for @sessionCreateDialogTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'新建会话'**
-  String get sessionCreateDialogTitle;
-
   /// No description provided for @sessionDeleteDialogTitle.
   ///
   /// In zh, this message translates to:
   /// **'删除会话'**
   String get sessionDeleteDialogTitle;
-
-  /// No description provided for @sessionModeConversation.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话模式'**
-  String get sessionModeConversation;
 
   /// No description provided for @sessionModeSubtitle.
   ///
@@ -171,12 +159,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'标题'**
   String get fieldTitle;
-
-  /// No description provided for @fieldOutline.
-  ///
-  /// In zh, this message translates to:
-  /// **'提纲'**
-  String get fieldOutline;
 
   /// No description provided for @actionCancel.
   ///
@@ -201,12 +183,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'删除'**
   String get actionDelete;
-
-  /// No description provided for @conversationFallbackTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'Conversation {index}'**
-  String conversationFallbackTitle(Object index);
 
   /// No description provided for @languageAuto.
   ///
@@ -256,48 +232,6 @@ abstract class AppLocalizations {
   /// **'设置'**
   String get settingsTitle;
 
-  /// No description provided for @createModeConversation.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话模式'**
-  String get createModeConversation;
-
-  /// No description provided for @createModeConversationHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'填写标题和提纲，进入对话练习页面。'**
-  String get createModeConversationHint;
-
-  /// No description provided for @createModeSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'字幕模式'**
-  String get createModeSubtitle;
-
-  /// No description provided for @createModeSubtitleHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接进入侧边字幕页面。'**
-  String get createModeSubtitleHint;
-
-  /// No description provided for @createModeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'选择新建模式'**
-  String get createModeTitle;
-
-  /// No description provided for @createModeDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'请选择要创建的会话类型，可以是对话练习，也可以是字幕参考模式。'**
-  String get createModeDescription;
-
-  /// No description provided for @sessionPageTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'WS Minimal Test'**
-  String get sessionPageTitle;
-
   /// No description provided for @recordingSettings.
   ///
   /// In zh, this message translates to:
@@ -315,12 +249,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'系统音频'**
   String get recordingModeSystemAudio;
-
-  /// No description provided for @recordingModeChromeAudio.
-  ///
-  /// In zh, this message translates to:
-  /// **'Chrome 音频'**
-  String get recordingModeChromeAudio;
 
   /// No description provided for @buttonStartFlutterMic.
   ///
@@ -345,18 +273,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'停止系统音频'**
   String get buttonStopSystemAudio;
-
-  /// No description provided for @buttonStartChromeAudio.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始 Chrome 音频'**
-  String get buttonStartChromeAudio;
-
-  /// No description provided for @buttonStopChromeAudio.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止 Chrome 音频'**
-  String get buttonStopChromeAudio;
 
   /// No description provided for @buttonStartNativeMic.
   ///
@@ -400,12 +316,6 @@ abstract class AppLocalizations {
   /// **'翻译'**
   String get labelTranslation;
 
-  /// No description provided for @labelNextReply.
-  ///
-  /// In zh, this message translates to:
-  /// **'下一句建议'**
-  String get labelNextReply;
-
   /// No description provided for @labelSummary.
   ///
   /// In zh, this message translates to:
@@ -447,12 +357,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'笔记已复制到剪切板。'**
   String get copyNotesSuccess;
-
-  /// No description provided for @tooltipRequestSuggestion.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求建议'**
-  String get tooltipRequestSuggestion;
 
   /// No description provided for @tooltipCopyNotes.
   ///

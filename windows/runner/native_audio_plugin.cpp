@@ -572,8 +572,7 @@ void NativeAudioPlugin::HandleMethodCall(
     return;
   }
 
-  if (call.method_name() == "startPeerCapture" ||
-      call.method_name() == "startRecording") {
+  if (call.method_name() == "startRecording") {
     std::string error_message;
     DWORD target_process_id = 0;
     if (capture_mode_ == WasapiLoopbackCapture::CaptureMode::kProcessLoopback) {
@@ -614,8 +613,7 @@ void NativeAudioPlugin::HandleMethodCall(
     return;
   }
 
-  if (call.method_name() == "stopPeerCapture" ||
-      call.method_name() == "stopRecording") {
+  if (call.method_name() == "stopRecording") {
     peer_capture_.Stop();
     result->Success(flutter::EncodableValue(true));
     return;

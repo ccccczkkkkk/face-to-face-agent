@@ -28,13 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionEditDialogTitle => 'Edit Session';
 
   @override
-  String get sessionCreateDialogTitle => 'Create Session';
-
-  @override
   String get sessionDeleteDialogTitle => 'Delete Session';
-
-  @override
-  String get sessionModeConversation => 'Conversation Mode';
 
   @override
   String get sessionModeSubtitle => 'Subtitle Mode';
@@ -48,9 +42,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldTitle => 'Title';
 
   @override
-  String get fieldOutline => 'Outline';
-
-  @override
   String get actionCancel => 'Cancel';
 
   @override
@@ -61,11 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionDelete => 'Delete';
-
-  @override
-  String conversationFallbackTitle(Object index) {
-    return 'Conversation $index';
-  }
 
   @override
   String get languageAuto => 'Auto';
@@ -92,30 +78,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get createModeConversation => 'Conversation Mode';
-
-  @override
-  String get createModeConversationHint =>
-      'Fill in a title and outline, then enter the conversation practice page.';
-
-  @override
-  String get createModeSubtitle => 'Subtitle Mode';
-
-  @override
-  String get createModeSubtitleHint =>
-      'Jump directly into the sidebar subtitle page.';
-
-  @override
-  String get createModeTitle => 'Choose Creation Mode';
-
-  @override
-  String get createModeDescription =>
-      'Choose whether to create a conversation practice session or a subtitle reference session.';
-
-  @override
-  String get sessionPageTitle => 'WS Minimal Test';
-
-  @override
   String get recordingSettings => 'Recording Settings';
 
   @override
@@ -123,9 +85,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordingModeSystemAudio => 'System Audio';
-
-  @override
-  String get recordingModeChromeAudio => 'Chrome Audio';
 
   @override
   String get buttonStartFlutterMic => 'Start Flutter Mic';
@@ -138,12 +97,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buttonStopSystemAudio => 'Stop System Audio';
-
-  @override
-  String get buttonStartChromeAudio => 'Start Chrome Audio';
-
-  @override
-  String get buttonStopChromeAudio => 'Stop Chrome Audio';
 
   @override
   String get buttonStartNativeMic => 'Start Native Mic';
@@ -167,9 +120,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labelTranslation => 'Translation';
 
   @override
-  String get labelNextReply => 'Next Suggestion';
-
-  @override
   String get labelSummary => 'Summary';
 
   @override
@@ -191,9 +141,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyNotesSuccess => 'Notes copied to clipboard.';
-
-  @override
-  String get tooltipRequestSuggestion => 'Request suggestion';
 
   @override
   String get tooltipCopyNotes => 'Copy notes';

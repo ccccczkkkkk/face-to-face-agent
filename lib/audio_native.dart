@@ -102,14 +102,6 @@ class NativeAudioRecorder {
     await _control.invokeMethod('stopUserMicrophone');
   }
 
-  Future<void> startPeerCapture() async {
-    await _control.invokeMethod('startPeerCapture');
-  }
-
-  Future<void> stopPeerCapture() async {
-    await _control.invokeMethod('stopPeerCapture');
-  }
-
   Future<bool> showStatusNotification({
     required String title,
     required String text,

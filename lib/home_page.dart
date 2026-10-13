@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'app_settings.dart';
 import 'conversation_session.dart';
 import 'l10n/app_localizations.dart';
-import 'session_defaults.dart';
 import 'session_sync_service.dart';
 import 'ws_test_page.dart';
 
@@ -79,45 +78,23 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<Map<String, String>?> _showSessionEditor({
-    required BuildContext context,
-    required String title,
-    required String outline,
-    required String dialogTitle,
-    required String confirmLabel,
-  }) async {
+  Future<String?> _showSessionEditor({required String title}) async {
     final l10n = AppLocalizations.of(context)!;
-    final titleController = TextEditingController(text: title);
-    final outlineController = TextEditingController(text: outline);
-
-    return showDialog<Map<String, String>>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(dialogTitle),
+    final controller = TextEditingController(text: title);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.sessionEditDialogTitle),
           content: SizedBox(
             width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleController,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
-                    labelText: l10n.fieldTitle,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: outlineController,
-                  maxLines: 6,
-                  decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
-                    labelText: l10n.fieldOutline,
-                  ),
-                ),
-              ],
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: l10n.fieldTitle,
+              ),
             ),
           ),
           actions: [
@@ -126,43 +103,27 @@ class _HomePageState extends State<HomePage> {
               child: Text(l10n.actionCancel),
             ),
             FilledButton(
-              onPressed: () {
-                Navigator.pop(context, {
-                  'title': titleController.text.trim(),
-                  'outline': outlineController.text.trim(),
-                });
-              },
-              child: Text(confirmLabel),
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: Text(l10n.actionSave),
             ),
           ],
-        );
-      },
-    );
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> _editSession(ConversationSession session) async {
-    final l10n = AppLocalizations.of(context)!;
-    final result = await _showSessionEditor(
-      context: context,
-      title: session.title,
-      outline: session.outline,
-      dialogTitle: l10n.sessionEditDialogTitle,
-      confirmLabel: l10n.actionSave,
-    );
-
+    final result = await _showSessionEditor(title: session.title);
     if (!mounted || result == null) return;
-
-    final nextTitle = result['title']?.trim() ?? '';
-    final nextOutline = result['outline']?.trim() ?? '';
-
+    final nextTitle = result.trim();
     if (nextTitle.isEmpty) return;
-    if (session.mode == SessionMode.conversation && nextOutline.isEmpty) return;
     final titleChanged = nextTitle != session.title;
 
     setState(() {
       session.title = nextTitle;
       session.titleEditedByUser = session.titleEditedByUser || titleChanged;
-      session.outline = nextOutline;
     });
     await SessionSyncService.saveSession(session);
   }
@@ -278,38 +239,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _createNewSession() async {
-    final l10n = AppLocalizations.of(context)!;
-    final result = await _showSessionEditor(
-      context: context,
-      title: '',
-      outline: defaultOutline,
-      dialogTitle: l10n.sessionCreateDialogTitle,
-      confirmLabel: l10n.actionConfirm,
-    );
-
-    if (!mounted || result == null) return;
-
-    final outline = (result['outline'] ?? '').trim();
-    if (outline.isEmpty) return;
-
-    final title = (result['title'] ?? '').trim();
-    final session = ConversationSession(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: title.isEmpty ? _buildTitle(outline, _sessions.length + 1) : title,
-      outline: outline,
-      mode: SessionMode.conversation,
-    );
-    await SessionSyncService.applyModeDefaults(session);
-
-    setState(() {
-      _sessions.insert(0, session);
-    });
-    await SessionSyncService.saveSession(session);
-
-    await _openSession(session);
-  }
-
   Future<void> _createSubtitleSession() async {
     final l10n = AppLocalizations.of(context)!;
     final session = ConversationSession(
@@ -336,105 +265,6 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted) return;
     setState(() {});
-  }
-
-  Future<void> _showCreateModePicker() async {
-    final l10n = AppLocalizations.of(context)!;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.createModeTitle,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.createModeDescription,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF6A6C78),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _CreateModeCard(
-                  icon: Icons.chat_bubble_outline,
-                  tint: _sessionModeTintByMode(SessionMode.conversation),
-                  title: l10n.createModeConversation,
-                  subtitle: l10n.createModeConversationHint,
-                  onTap: () => Navigator.pop(context, 'conversation'),
-                ),
-                const SizedBox(height: 12),
-                _CreateModeCard(
-                  icon: Icons.subtitles_outlined,
-                  tint: _sessionModeTintByMode(SessionMode.subtitle),
-                  title: l10n.createModeSubtitle,
-                  subtitle: l10n.createModeSubtitleHint,
-                  onTap: () => Navigator.pop(context, 'subtitle'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (!mounted || action == null) return;
-
-    if (action == 'conversation') {
-      await _createNewSession();
-    } else if (action == 'subtitle') {
-      await _createSubtitleSession();
-    }
-  }
-
-  String _buildTitle(String outline, int index) {
-    final l10n = AppLocalizations.of(context)!;
-    final trimmed = outline.replaceAll('\n', ' ').trim();
-    if (trimmed.isEmpty) return l10n.conversationFallbackTitle(index);
-    return trimmed.length > 18 ? '${trimmed.substring(0, 18)}...' : trimmed;
-  }
-
-  String _sessionModeLabel(ConversationSession session) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (session.mode) {
-      case SessionMode.conversation:
-        return l10n.sessionModeConversation;
-      case SessionMode.subtitle:
-        return l10n.sessionModeSubtitle;
-    }
-  }
-
-  IconData _sessionModeIcon(ConversationSession session) {
-    switch (session.mode) {
-      case SessionMode.conversation:
-        return Icons.chat_bubble_outline;
-      case SessionMode.subtitle:
-        return Icons.subtitles_outlined;
-    }
-  }
-
-  Color _sessionModeTint(ConversationSession session) {
-    return _sessionModeTintByMode(session.mode);
-  }
-
-  Color _sessionModeTintByMode(SessionMode mode) {
-    switch (mode) {
-      case SessionMode.conversation:
-        return const Color(0xFF2C6E63);
-      case SessionMode.subtitle:
-        return const Color(0xFF8A4B08);
-    }
   }
 
   DateTime _sessionDate(ConversationSession session) {
@@ -538,8 +368,8 @@ class _HomePageState extends State<HomePage> {
                   for (final session in group.sessions) ...[
                     _SessionListCard(
                       session: session,
-                      tint: _sessionModeTint(session),
-                      icon: _sessionModeIcon(session),
+                      tint: const Color(0xFF8A4B08),
+                      icon: Icons.subtitles_outlined,
                       preview: _sessionPreview(session),
                       onTap: () async {
                         await _openSession(session);
@@ -564,7 +394,7 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _showCreateModePicker,
+        onPressed: _createSubtitleSession,
         child: const Icon(Icons.add),
       ),
     );
@@ -658,74 +488,6 @@ class _SessionListCard extends StatelessWidget {
                   color: tint.withOpacity(0.78),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateModeCard extends StatelessWidget {
-  final IconData icon;
-  final Color tint;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _CreateModeCard({
-    required this.icon,
-    required this.tint,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: tint.withOpacity(0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: tint.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: tint),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6A6C78),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.arrow_forward_rounded, color: tint.withOpacity(0.8)),
             ],
           ),
         ),

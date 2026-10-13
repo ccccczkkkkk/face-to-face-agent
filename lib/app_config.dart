@@ -1,7 +1,5 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-import 'conversation_session.dart';
-
 class AppConfig {
   static Future<void> load() async {
     try {
@@ -38,16 +36,8 @@ class AppConfig {
         .toList();
   }
 
-  static List<String> wsUrlsForMode(SessionMode mode) {
-    return wsUrls
-        .map((url) => _wsUrlForMode(url, mode))
-        .where((url) => url.isNotEmpty)
-        .toList();
-  }
-
-  static String wsUrlForMode(SessionMode mode) {
-    final urls = wsUrlsForMode(mode);
-    return urls.isEmpty ? '' : urls.first;
+  static List<String> get subtitleWsUrls {
+    return wsUrls.map(_subtitleWsUrl).where((url) => url.isNotEmpty).toList();
   }
 
   static String _syncUrlFromWsUrl(String rawWsUrl) {
@@ -76,31 +66,25 @@ class AppConfig {
     );
   }
 
-  static String _wsUrlForMode(String raw, SessionMode mode) {
+  static String _subtitleWsUrl(String raw) {
     if (raw.isEmpty) return '';
 
     final uri = Uri.tryParse(raw);
     if (uri == null) return raw;
 
-    final modePath = switch (mode) {
-      SessionMode.conversation => '/conversation/ws',
-      SessionMode.subtitle => '/subtitle/ws',
-    };
-
     final normalizedPath = uri.path.endsWith('/')
         ? uri.path.substring(0, uri.path.length - 1)
         : uri.path;
 
-    final alreadyModeRoute =
-        normalizedPath == '/conversation/ws' ||
-        normalizedPath == '/subtitle/ws';
-
-    if (alreadyModeRoute) {
-      return uri.toString();
+    var basePath = normalizedPath;
+    // Accept previously configured conversation URLs during migration.
+    for (final suffix in const ['/conversation/ws', '/subtitle/ws', '/ws']) {
+      if (basePath.endsWith(suffix)) {
+        basePath = basePath.substring(0, basePath.length - suffix.length);
+        break;
+      }
     }
-
-    final basePath = normalizedPath == '/ws' ? '' : normalizedPath;
-    return uri.replace(path: '$basePath$modePath').toString();
+    return uri.replace(path: '$basePath/subtitle/ws').toString();
   }
 
   static List<String> _envUrlList(

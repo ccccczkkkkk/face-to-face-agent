@@ -27,13 +27,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sessionEditDialogTitle => '会話を編集';
 
   @override
-  String get sessionCreateDialogTitle => '会話を作成';
-
-  @override
   String get sessionDeleteDialogTitle => '会話を削除';
-
-  @override
-  String get sessionModeConversation => '会話モード';
 
   @override
   String get sessionModeSubtitle => '字幕モード';
@@ -47,9 +41,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fieldTitle => 'タイトル';
 
   @override
-  String get fieldOutline => 'アウトライン';
-
-  @override
   String get actionCancel => 'キャンセル';
 
   @override
@@ -60,11 +51,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get actionDelete => '削除';
-
-  @override
-  String conversationFallbackTitle(Object index) {
-    return 'Conversation $index';
-  }
 
   @override
   String get languageAuto => '自動';
@@ -91,27 +77,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsTitle => '設定';
 
   @override
-  String get createModeConversation => '会話モード';
-
-  @override
-  String get createModeConversationHint => 'タイトルとアウトラインを入力して、会話練習ページに入ります。';
-
-  @override
-  String get createModeSubtitle => '字幕モード';
-
-  @override
-  String get createModeSubtitleHint => 'そのままサイド字幕ページに入ります。';
-
-  @override
-  String get createModeTitle => '新しいモードを選択';
-
-  @override
-  String get createModeDescription => '会話練習として使うか、字幕参照モードとして使うかを選んでください。';
-
-  @override
-  String get sessionPageTitle => 'WS Minimal Test';
-
-  @override
   String get recordingSettings => '録音設定';
 
   @override
@@ -119,9 +84,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recordingModeSystemAudio => 'システム音声';
-
-  @override
-  String get recordingModeChromeAudio => 'Chrome 音声';
 
   @override
   String get buttonStartFlutterMic => 'Flutter マイクを開始';
@@ -134,12 +96,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get buttonStopSystemAudio => 'システム音声を停止';
-
-  @override
-  String get buttonStartChromeAudio => 'Chrome 音声を開始';
-
-  @override
-  String get buttonStopChromeAudio => 'Chrome 音声を停止';
 
   @override
   String get buttonStartNativeMic => 'ネイティブマイクを開始';
@@ -163,9 +119,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get labelTranslation => '翻訳';
 
   @override
-  String get labelNextReply => '次の返答候補';
-
-  @override
   String get labelSummary => '内容まとめ';
 
   @override
@@ -186,9 +139,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get copyNotesSuccess => 'ノートをクリップボードにコピーしました。';
-
-  @override
-  String get tooltipRequestSuggestion => '提案を取得';
 
   @override
   String get tooltipCopyNotes => 'ノートをコピー';

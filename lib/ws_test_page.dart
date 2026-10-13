@@ -31,12 +31,12 @@ class WsTestPage extends StatefulWidget {
 class _AutoScrollDecision {
   final bool ja;
   final bool zh;
-  final bool suggestion;
+  final bool summary;
 
   const _AutoScrollDecision({
     required this.ja,
     required this.zh,
-    required this.suggestion,
+    required this.summary,
   });
 }
 
@@ -59,15 +59,9 @@ class _WsTestPageState extends State<WsTestPage> {
   int _finalizeRequestSequence = 0;
   final Map<String, Completer<void>> _finalizeWaiters = {};
   bool _loggedFirstAudioChunk = false;
-  bool _loggedFirstRawPcmChunk = false;
-
-  final TextEditingController _outlineCtl = TextEditingController(
-    text: defaultOutline,
-  );
 
   final List<String> _jaHistory = [];
   final List<String> _zhHistory = [];
-  final List<String> _suggestionHistory = [];
   final List<SummaryEntry> _summaryHistory = [];
   final List<ConversationAssistTurn> _assistHistory = [];
   final Map<String, int> _segmentIndexById = {};
@@ -87,9 +81,7 @@ class _WsTestPageState extends State<WsTestPage> {
   WindowsRecordingMode _windowsRecordingMode =
       WindowsRecordingMode.systemLoopback;
   Timer? _sessionPersistTimer;
-  bool _windowsUserMicOn = false;
-  bool _windowsPeerCaptureOn = false;
-  bool _windowsUserMicMuted = false;
+  bool _localUserMicOn = false;
   int _windowsSidebarPageIndex = 0;
   int _mobileSubtitlePageIndex = 0;
   final TextEditingController _assistInputController = TextEditingController();
@@ -98,8 +90,6 @@ class _WsTestPageState extends State<WsTestPage> {
     return switch (value) {
       'systemLoopback' => WindowsRecordingMode.systemLoopback,
       'microphone' => WindowsRecordingMode.microphone,
-      'systemLoopbackWithMic' => WindowsRecordingMode.systemLoopbackWithMic,
-      'processLoopback' => WindowsRecordingMode.processLoopback,
       _ => null,
     };
   }
@@ -116,35 +106,13 @@ class _WsTestPageState extends State<WsTestPage> {
   String _windowsCaptureModeValue(WindowsRecordingMode mode) {
     return switch (mode) {
       WindowsRecordingMode.microphone => 'microphone',
-      WindowsRecordingMode.processLoopback => 'chrome_process',
       _ => 'system',
     };
   }
 
-  WindowsRecordingMode _defaultWindowsRecordingMode() {
-    return widget.session.mode == SessionMode.conversation
-        ? WindowsRecordingMode.systemLoopbackWithMic
-        : WindowsRecordingMode.systemLoopback;
-  }
-
   WindowsRecordingMode _validWindowsRecordingModeForSession(
     WindowsRecordingMode? mode,
-  ) {
-    if (widget.session.mode == SessionMode.conversation) {
-      if (mode == WindowsRecordingMode.systemLoopback ||
-          mode == WindowsRecordingMode.systemLoopbackWithMic) {
-        return mode!;
-      }
-      return _defaultWindowsRecordingMode();
-    }
-
-    if (mode == WindowsRecordingMode.systemLoopback ||
-        mode == WindowsRecordingMode.microphone) {
-      return mode!;
-    }
-
-    return _defaultWindowsRecordingMode();
-  }
+  ) => mode ?? WindowsRecordingMode.systemLoopback;
 
   @override
   void initState() {
@@ -161,10 +129,8 @@ class _WsTestPageState extends State<WsTestPage> {
     _translationLanguage = widget.session.translationLanguage;
     _summaryLanguage = widget.session.summaryLanguage;
     _importantEventLanguage = widget.session.importantEventLanguage;
-    _outlineCtl.text = widget.session.outline;
     _jaHistory.addAll(widget.session.jaHistory);
     _zhHistory.addAll(widget.session.zhHistory);
-    _suggestionHistory.addAll(widget.session.suggestionHistory);
     _summaryHistory.addAll(widget.session.summaryHistory);
     _summaryEndIndex = widget.session.summaryEndIndex;
     _assistHistory.addAll(widget.session.assistHistory);
@@ -202,10 +168,8 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   void _syncSession() {
-    widget.session.outline = _outlineCtl.text;
     widget.session.jaHistory = List.of(_jaHistory);
     widget.session.zhHistory = List.of(_zhHistory);
-    widget.session.suggestionHistory = List.of(_suggestionHistory);
     widget.session.summaryHistory = List.of(_summaryHistory);
     widget.session.summaryEndIndex = _summaryEndIndex;
     widget.session.assistHistory = List.of(_assistHistory);
@@ -268,12 +232,6 @@ class _WsTestPageState extends State<WsTestPage> {
         .map((entry) => entry.textFor(_summaryLanguage))
         .where((summary) => summary.isNotEmpty)
         .toList();
-  }
-
-  List<String> get _replyItems {
-    return widget.session.mode == SessionMode.subtitle
-        ? _summaryItems
-        : _suggestionHistory;
   }
 
   List<ImportantEventItem> get _importantEventItems {
@@ -409,7 +367,7 @@ class _WsTestPageState extends State<WsTestPage> {
 
   final ScrollController _jaScrollController = ScrollController();
   final ScrollController _zhScrollController = ScrollController();
-  final ScrollController _suggestionScrollController = ScrollController();
+  final ScrollController _summaryScrollController = ScrollController();
   final ScrollController _assistScrollController = ScrollController();
 
   final double _androidNativeGain = 4.0;
@@ -421,99 +379,42 @@ class _WsTestPageState extends State<WsTestPage> {
   bool get _supportsNativeMic =>
       !kIsWeb && (Platform.isAndroid || Platform.isWindows);
   bool get _supportsPrimaryCapture => _supportsNativeMic || _supportsFlutterMic;
-  bool get _isWindowsConversationMode =>
-      _isWindowsDesktop && widget.session.mode == SessionMode.conversation;
-  bool get _isWindowsSubtitleMode =>
-      _isWindowsDesktop && widget.session.mode == SessionMode.subtitle;
-  bool get _isAndroidSubtitleMode =>
-      !kIsWeb &&
-      Platform.isAndroid &&
-      widget.session.mode == SessionMode.subtitle;
+  bool get _isWindowsSubtitleMode => _isWindowsDesktop;
+  bool get _isAndroidSubtitleMode => _isAndroidDevice;
   bool get _needsAndroidMicrophonePermission =>
       !kIsWeb && Platform.isAndroid && _supportsNativeMic;
   bool get _isPrimaryRecordingOn =>
       _androidBackgroundRecording ||
       _androidBackgroundStarting ||
       _nativeMicOn ||
-      _flutterMicOn ||
-      _windowsUserMicOn ||
-      _windowsPeerCaptureOn;
+      _flutterMicOn;
   bool get _usesSystemAudio =>
-      !_isWindowsDesktop ||
-      _windowsRecordingMode == WindowsRecordingMode.systemLoopback ||
-      _windowsRecordingMode == WindowsRecordingMode.systemLoopbackWithMic;
-  bool get _usesWindowsConversationDualAudio =>
-      _isWindowsConversationMode &&
-      _windowsRecordingMode == WindowsRecordingMode.systemLoopbackWithMic;
+      _windowsRecordingMode == WindowsRecordingMode.systemLoopback;
 
-  String get _sessionModeLabel {
-    final l10n = AppLocalizations.of(context)!;
-    return switch (widget.session.mode) {
-      SessionMode.conversation => l10n.sessionModeConversation,
-      SessionMode.subtitle => l10n.sessionModeSubtitle,
-    };
-  }
+  String get _sessionModeLabel =>
+      AppLocalizations.of(context)!.sessionModeSubtitle;
 
   String get _windowsRecordingModeLabel {
     final l10n = AppLocalizations.of(context)!;
-    switch (_windowsRecordingMode) {
-      case WindowsRecordingMode.systemLoopback:
-        return l10n.recordingModeSystemAudio;
-      case WindowsRecordingMode.microphone:
-        return l10n.recordingModeMicrophone;
-      case WindowsRecordingMode.systemLoopbackWithMic:
-        return '${l10n.recordingModeSystemAudio} + ${l10n.recordingModeMicrophone}';
-      case WindowsRecordingMode.processLoopback:
-        return l10n.recordingModeChromeAudio;
-    }
-  }
-
-  String get _nativeCaptureButtonLabel {
-    final l10n = AppLocalizations.of(context)!;
-    if (_isWindowsDesktop) {
-      switch (_windowsRecordingMode) {
-        case WindowsRecordingMode.systemLoopback:
-          return _nativeMicOn
-              ? l10n.buttonStopSystemAudio
-              : l10n.buttonStartSystemAudio;
-        case WindowsRecordingMode.microphone:
-          return _nativeMicOn
-              ? l10n.buttonStopNativeMic
-              : l10n.buttonStartNativeMic;
-        case WindowsRecordingMode.systemLoopbackWithMic:
-          return _nativeMicOn || _windowsUserMicOn
-              ? l10n.buttonStopSystemAudio
-              : l10n.buttonStartSystemAudio;
-        case WindowsRecordingMode.processLoopback:
-          return _nativeMicOn
-              ? l10n.buttonStopChromeAudio
-              : l10n.buttonStartChromeAudio;
-      }
-    }
-    return _nativeMicOn ? l10n.buttonStopNativeMic : l10n.buttonStartNativeMic;
+    return switch (_windowsRecordingMode) {
+      WindowsRecordingMode.systemLoopback => l10n.recordingModeSystemAudio,
+      WindowsRecordingMode.microphone => l10n.recordingModeMicrophone,
+    };
   }
 
   String get _nativeCaptureLogLabel {
     if (_isWindowsDesktop) {
       switch (_windowsRecordingMode) {
         case WindowsRecordingMode.systemLoopback:
-        case WindowsRecordingMode.systemLoopbackWithMic:
           return 'System audio capture';
         case WindowsRecordingMode.microphone:
           return 'Microphone capture';
-        case WindowsRecordingMode.processLoopback:
-          return 'Chrome audio capture';
       }
     }
     return 'Native mic';
   }
 
-  String get _replyCardTitle {
-    final l10n = AppLocalizations.of(context)!;
-    return widget.session.mode == SessionMode.subtitle
-        ? l10n.labelSummary
-        : l10n.labelNextReply;
-  }
+  String get _replyCardTitle => AppLocalizations.of(context)!.labelSummary;
 
   Map<String, String> get _transcriptionLanguageLabels {
     final l10n = AppLocalizations.of(context)!;
@@ -561,7 +462,7 @@ class _WsTestPageState extends State<WsTestPage> {
     return _AutoScrollDecision(
       ja: _isNearBottom(_jaScrollController),
       zh: _isNearBottom(_zhScrollController),
-      suggestion: _isNearBottom(_suggestionScrollController),
+      summary: _isNearBottom(_summaryScrollController),
     );
   }
 
@@ -585,7 +486,7 @@ class _WsTestPageState extends State<WsTestPage> {
   void _scrollAllHistoryToBottom({bool jump = false}) {
     _scrollToBottom(_jaScrollController, jump: jump);
     _scrollToBottom(_zhScrollController, jump: jump);
-    _scrollToBottom(_suggestionScrollController, jump: jump);
+    _scrollToBottom(_summaryScrollController, jump: jump);
     _scrollToBottom(_assistScrollController, jump: jump);
   }
 
@@ -596,8 +497,8 @@ class _WsTestPageState extends State<WsTestPage> {
     if (decision.zh) {
       _scrollToBottom(_zhScrollController);
     }
-    if (decision.suggestion) {
-      _scrollToBottom(_suggestionScrollController);
+    if (decision.summary) {
+      _scrollToBottom(_summaryScrollController);
     }
   }
 
@@ -749,7 +650,7 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Future<bool> _connect() async {
-    final wsUrls = AppConfig.wsUrlsForMode(widget.session.mode);
+    final wsUrls = AppConfig.subtitleWsUrls;
     if (wsUrls.isEmpty) {
       const message =
           'Connect failed: WS_URL/WS_URLS is missing. Please set it in .env';
@@ -766,7 +667,6 @@ class _WsTestPageState extends State<WsTestPage> {
         final generation = ++_connectionGeneration;
         _channel = ch;
         _loggedFirstAudioChunk = false;
-        _loggedFirstRawPcmChunk = false;
 
         _log('Connecting to $wsUrl ...');
         _listenToServerChannel(ch, generation);
@@ -778,7 +678,6 @@ class _WsTestPageState extends State<WsTestPage> {
           'session_id': widget.session.id,
           'title': widget.session.title,
           'title_edited_by_user': widget.session.titleEditedByUser,
-          'outline': _outlineCtl.text,
           'mode': widget.session.mode.name,
           'transcription_language': _transcriptionLanguage,
           'translation_language': _translationLanguage,
@@ -872,34 +771,6 @@ class _WsTestPageState extends State<WsTestPage> {
           }
           _jaCurrentLine = '';
           _scheduleSessionPersist();
-        } else if (type == 'suggestion') {
-          final translation = (obj['zh_translation'] ?? '').toString();
-          final segmentId = (obj['segment_id'] ?? '').toString();
-          if (translation.isNotEmpty &&
-              _applyTranslationToSegment(translation, segmentId: segmentId)) {
-            _scheduleSessionPersist();
-          }
-
-          final suggestions = obj['next_say'];
-          if (suggestions is List && suggestions.isNotEmpty) {
-            final lines = <String>[];
-            for (final item in suggestions) {
-              if (item is! Map) continue;
-              final parts = <String>[];
-              final japanese = (item['ja'] ?? '').toString();
-              final romaji = (item['romaji'] ?? '').toString();
-              final translated = (item['zh'] ?? '').toString();
-              if (japanese.isNotEmpty) parts.add(japanese);
-              if (romaji.isNotEmpty) parts.add(romaji);
-              if (translated.isNotEmpty) parts.add(translated);
-              if (parts.isNotEmpty) lines.add(parts.join('\n'));
-            }
-            final block = lines.join('\n\n');
-            if (block.isNotEmpty) {
-              _suggestionHistory.add(block);
-              _scheduleSessionPersist();
-            }
-          }
         } else if (type == 'summary') {
           _upsertSummary(obj);
           final endIndex = (obj['summary_end_index'] as num?)?.toInt();
@@ -1097,13 +968,7 @@ class _WsTestPageState extends State<WsTestPage> {
   Future<void> _pauseCaptureAfterSocketClose() async {
     if (!mounted) return;
 
-    if (_isWindowsConversationMode) {
-      if (_windowsUserMicOn || _windowsPeerCaptureOn) {
-        await _stopWindowsConversationCapture();
-      } else if (_nativeMicOn) {
-        await _stopNativeMic();
-      }
-    } else if (_nativeMicOn) {
+    if (_nativeMicOn) {
       await _stopNativeMic();
     } else if (_flutterMicOn) {
       await _stopFlutterMic();
@@ -1113,7 +978,7 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Future<void> _startAndroidBackgroundCapture() async {
-    final wsUrls = AppConfig.wsUrlsForMode(widget.session.mode);
+    final wsUrls = AppConfig.subtitleWsUrls;
     if (wsUrls.isEmpty) {
       const message =
           'Connect failed: WS_URL/WS_URLS is missing. Please set it in .env';
@@ -1131,7 +996,6 @@ class _WsTestPageState extends State<WsTestPage> {
       'session_id': widget.session.id,
       'title': widget.session.title,
       'title_edited_by_user': widget.session.titleEditedByUser,
-      'outline': _outlineCtl.text,
       'mode': widget.session.mode.name,
       'transcription_language': _transcriptionLanguage,
       'translation_language': _translationLanguage,
@@ -1195,20 +1059,6 @@ class _WsTestPageState extends State<WsTestPage> {
       }
     }
 
-    if (_isWindowsConversationMode) {
-      final connected = await _connect();
-      if (!connected) return;
-      if (_usesWindowsConversationDualAudio) {
-        await _startWindowsConversationCapture();
-      } else {
-        await _startWindowsConversationSystemOnlyCapture();
-      }
-      if (!_isPrimaryRecordingOn && _connected) {
-        _disconnect();
-      }
-      return;
-    }
-
     if (_supportsNativeMic) {
       final connected = await _connect();
       if (!connected) return;
@@ -1230,13 +1080,7 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Future<void> _stopLocalCaptureOnly() async {
-    if (_isWindowsConversationMode) {
-      if (_windowsUserMicOn || _windowsPeerCaptureOn) {
-        await _stopWindowsConversationCapture();
-      } else if (_nativeMicOn) {
-        await _stopNativeMic();
-      }
-    } else if (_nativeMicOn) {
+    if (_nativeMicOn) {
       await _stopNativeMic();
     } else if (_flutterMicOn) {
       await _stopFlutterMic();
@@ -1320,33 +1164,8 @@ class _WsTestPageState extends State<WsTestPage> {
     }
   }
 
-  void _requestSuggestion() {
-    if (widget.session.mode != SessionMode.conversation) {
-      return;
-    }
-    if (_isAndroidDevice && _connected) {
-      unawaited(
-        _nativeRecorder.sendAndroidBackgroundMessage(
-          jsonEncode({'type': 'request_suggestion'}),
-        ),
-      );
-      _log('SENT Android request_suggestion');
-      return;
-    }
-    if (!_connected || _channel == null) {
-      _log('Suggestion request skipped: server is not connected');
-      _showConnectionError(AppLocalizations.of(context)!.statusReady('Server'));
-      return;
-    }
-
-    final payload = jsonEncode({'type': 'request_suggestion'});
-    _channel!.sink.add(payload);
-    _log('SENT request_suggestion');
-  }
-
   Future<void> _requestConversationAssist() async {
-    if (widget.session.mode != SessionMode.subtitle ||
-        _pendingAssistRequestIds.isNotEmpty) {
+    if (_pendingAssistRequestIds.isNotEmpty) {
       return;
     }
 
@@ -1549,67 +1368,19 @@ class _WsTestPageState extends State<WsTestPage> {
         });
         return;
       }
-      if (_isWindowsConversationMode) {
-        if (_windowsUserMicOn || _windowsPeerCaptureOn) {
-          await _stopWindowsConversationCapture();
-        } else if (_nativeMicOn) {
-          await _stopNativeMic();
-        }
-      } else if (_nativeMicOn) {
-        await _stopNativeMic();
-      } else if (_flutterMicOn) {
-        await _stopFlutterMic();
-      }
+      await _stopLocalCaptureOnly();
       _log('Audio capture paused due to stt_connection error');
     }
   }
 
   Future<void> _selectWindowsRecordingMode(WindowsRecordingMode mode) async {
-    if (!_isWindowsDesktop || _windowsRecordingMode == mode) {
-      return;
-    }
-
-    final shouldRestartConversationCapture =
-        _isWindowsConversationMode && _isPrimaryRecordingOn;
-
-    if (shouldRestartConversationCapture) {
-      if (_windowsUserMicOn || _windowsPeerCaptureOn) {
-        await _stopWindowsConversationCapture();
-      } else if (_nativeMicOn) {
-        await _stopNativeMic();
-      }
-    } else if (_nativeMicOn) {
-      await _stopNativeMic();
-    }
-
+    if (!_isWindowsDesktop || _windowsRecordingMode == mode) return;
+    if (_nativeMicOn) await _stopNativeMic();
     await _nativeRecorder.setWindowsCaptureMode(_windowsCaptureModeValue(mode));
-
-    setState(() {
-      _windowsRecordingMode = mode;
-    });
+    if (!mounted) return;
+    setState(() => _windowsRecordingMode = mode);
     _scheduleSessionPersistAndRememberModeDefaults();
-
     _log('Windows recording mode set to $_windowsRecordingModeLabel');
-
-    if (shouldRestartConversationCapture) {
-      if (_usesWindowsConversationDualAudio) {
-        await _startWindowsConversationCapture();
-      } else {
-        await _startWindowsConversationSystemOnlyCapture();
-      }
-    }
-  }
-
-  void _toggleWindowsUserMicMuted() {
-    if (!_isWindowsConversationMode) return;
-    setState(() {
-      _windowsUserMicMuted = !_windowsUserMicMuted;
-    });
-    _log(
-      _windowsUserMicMuted
-          ? 'Conversation microphone muted'
-          : 'Conversation microphone unmuted',
-    );
   }
 
   void _setTranscriptionLanguage(String value) {
@@ -1644,16 +1415,15 @@ class _WsTestPageState extends State<WsTestPage> {
     _androidRecordingSub = null;
     if (_isWindowsDesktop) {
       unawaited(_nativeRecorder.stopUserMicrophone());
-      unawaited(_nativeRecorder.stopPeerCapture());
+      unawaited(_nativeRecorder.stopRecording());
     } else if (!_isAndroidDevice) {
       unawaited(_nativeRecorder.stopRecording());
     }
     _flushSessionPersist();
     _jaScrollController.dispose();
     _zhScrollController.dispose();
-    _suggestionScrollController.dispose();
+    _summaryScrollController.dispose();
     _assistScrollController.dispose();
-    _outlineCtl.dispose();
     _assistInputController.dispose();
     _channel?.sink.close();
     if (!_isAndroidDevice) {
@@ -1676,7 +1446,6 @@ class _WsTestPageState extends State<WsTestPage> {
   bool _nativeMicOn = false;
   final BytesBuilder _nativePcmBuffer = BytesBuilder(copy: false);
   final BytesBuilder _userMicPcmBuffer = BytesBuilder(copy: false);
-  final BytesBuilder _peerPcmBuffer = BytesBuilder(copy: false);
 
   Uint8List _floatToPcm16LE(List<double> samples) {
     final bytes = BytesBuilder(copy: false);
@@ -1837,32 +1606,6 @@ class _WsTestPageState extends State<WsTestPage> {
     }
   }
 
-  void _sendRawPcmToServer(Uint8List pcm) {
-    if (_channel == null || !_socketWritable) return;
-
-    const int chunkSize = 640;
-    int offset = 0;
-    if (!_loggedFirstRawPcmChunk) {
-      _loggedFirstRawPcmChunk = true;
-      _log('SENT first raw PCM bytes=${pcm.length}');
-    }
-
-    while (offset < pcm.length) {
-      final end = (offset + chunkSize < pcm.length)
-          ? offset + chunkSize
-          : pcm.length;
-      final chunk = pcm.sublist(offset, end);
-      try {
-        _channel!.sink.add(chunk);
-      } catch (e) {
-        _socketWritable = false;
-        _log('Send raw PCM skipped after socket close: $e');
-        return;
-      }
-      offset = end;
-    }
-  }
-
   Future<void> _startFlutterMic() async {
     if (!_supportsFlutterMic) {
       _log('Flutter mic is not supported on this platform');
@@ -1959,8 +1702,7 @@ class _WsTestPageState extends State<WsTestPage> {
           _sendPcmToServer(
             processed,
             source:
-                widget.session.mode == SessionMode.conversation ||
-                    _isAndroidSubtitleMode ||
+                _isAndroidSubtitleMode ||
                     (_isWindowsSubtitleMode &&
                         _windowsRecordingMode ==
                             WindowsRecordingMode.microphone)
@@ -1979,7 +1721,7 @@ class _WsTestPageState extends State<WsTestPage> {
         try {
           await _nativeRecorder.startUserMicrophone();
           if (mounted) {
-            setState(() => _windowsUserMicOn = true);
+            setState(() => _localUserMicOn = true);
           }
           _log('Subtitle local microphone started for local WAV only');
         } catch (e) {
@@ -1997,116 +1739,11 @@ class _WsTestPageState extends State<WsTestPage> {
     }
   }
 
-  Future<void> _startWindowsConversationCapture() async {
-    if (_windowsUserMicOn || _windowsPeerCaptureOn) return;
-
-    try {
-      _userMicPcmBuffer.clear();
-      _peerPcmBuffer.clear();
-
-      _nativeMicSub = _nativeRecorder.pcmStream.listen(
-        (chunk) {
-          if (chunk.source == 'user_mic') {
-            _userMicPcmBuffer.add(chunk.pcm);
-            if (!_windowsUserMicMuted) {
-              _sendPcmToServer(chunk.pcm, source: 'user_mic');
-            }
-          } else {
-            _peerPcmBuffer.add(chunk.pcm);
-            _sendPcmToServer(chunk.pcm, source: 'peer_audio');
-          }
-        },
-        onError: (e) {
-          _log('Conversation capture error: $e');
-        },
-      );
-
-      await _nativeRecorder.startUserMicrophone();
-      await _nativeRecorder.startPeerCapture();
-
-      if (mounted) {
-        setState(() {
-          _windowsUserMicOn = true;
-          _windowsPeerCaptureOn = true;
-          _windowsUserMicMuted = false;
-        });
-      }
-      _log('Conversation microphone started');
-      _log('$_nativeCaptureLogLabel started');
-    } catch (e) {
-      await _nativeMicSub?.cancel();
-      _nativeMicSub = null;
-      _log('Start Windows conversation capture failed: $e');
-    }
-  }
-
-  Future<void> _startWindowsConversationSystemOnlyCapture() async {
-    if (_nativeMicOn) return;
-
-    try {
-      _nativePcmBuffer.clear();
-
-      _nativeMicSub = _nativeRecorder.pcmStream.listen(
-        (chunk) {
-          _nativePcmBuffer.add(chunk.pcm);
-          _sendRawPcmToServer(chunk.pcm);
-        },
-        onError: (e) {
-          _log('Conversation system audio error: $e');
-        },
-      );
-
-      await _nativeRecorder.startRecording();
-
-      if (mounted) {
-        setState(() => _nativeMicOn = true);
-      }
-      unawaited(_syncAndroidStatusNotification());
-      _log('Conversation system audio started in raw PCM compatibility mode');
-    } catch (e) {
-      await _nativeMicSub?.cancel();
-      _nativeMicSub = null;
-      _log('Start conversation system audio failed: $e');
-    }
-  }
-
-  Future<void> _stopWindowsConversationCapture() async {
-    try {
-      await _nativeRecorder.stopUserMicrophone();
-      await _nativeRecorder.stopPeerCapture();
-      await _nativeMicSub?.cancel();
-      _nativeMicSub = null;
-
-      if (mounted) {
-        setState(() {
-          _windowsUserMicOn = false;
-          _windowsPeerCaptureOn = false;
-          _windowsUserMicMuted = false;
-        });
-      }
-
-      final userPath = await _savePcmAsWav(
-        pcmBytes: _userMicPcmBuffer.toBytes(),
-        prefix: 'conversation_user_mic',
-      );
-      final peerPath = await _savePcmAsWav(
-        pcmBytes: _peerPcmBuffer.toBytes(),
-        prefix: _windowsRecordingMode == WindowsRecordingMode.processLoopback
-            ? 'conversation_peer_chrome'
-            : 'conversation_peer_system',
-      );
-      _log('Conversation microphone stopped, saved: $userPath');
-      _log('$_nativeCaptureLogLabel stopped, saved: $peerPath');
-    } catch (e) {
-      _log('Stop Windows conversation capture failed: $e');
-    }
-  }
-
   Future<void> _stopNativeMic() async {
     try {
       await _nativeMicSub?.cancel();
       _nativeMicSub = null;
-      if (_isWindowsSubtitleMode && _windowsUserMicOn) {
+      if (_isWindowsSubtitleMode && _localUserMicOn) {
         await _nativeRecorder.stopUserMicrophone();
       }
       await _nativeRecorder.stopRecording();
@@ -2114,7 +1751,7 @@ class _WsTestPageState extends State<WsTestPage> {
       setState(() {
         _nativeMicOn = false;
         if (_isWindowsSubtitleMode) {
-          _windowsUserMicOn = false;
+          _localUserMicOn = false;
         }
       });
       unawaited(_syncAndroidStatusNotification());
@@ -2122,13 +1759,9 @@ class _WsTestPageState extends State<WsTestPage> {
       final pcmBytes = _nativePcmBuffer.toBytes();
       final path = await _savePcmAsWav(
         pcmBytes: pcmBytes,
-        prefix:
-            _isWindowsDesktop &&
-                _windowsRecordingMode == WindowsRecordingMode.processLoopback
-            ? 'chrome_audio'
-            : (_isWindowsDesktop && _usesSystemAudio
-                  ? 'system_audio'
-                  : 'native_mic'),
+        prefix: _isWindowsDesktop && _usesSystemAudio
+            ? 'system_audio'
+            : 'native_mic',
       );
 
       _log('$_nativeCaptureLogLabel stopped, saved: $path');
@@ -2185,63 +1818,7 @@ class _WsTestPageState extends State<WsTestPage> {
     );
   }
 
-  Widget _buildDefaultBody() {
-    if (_isAndroidSubtitleMode) {
-      return _buildAndroidSubtitleBody();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              children: [
-                _historyCard(
-                  title: _transcriptionCardTitle,
-                  items: _jaHistory,
-                  currentLine: _jaCurrentLine,
-                  controller: _jaScrollController,
-                  height: 80,
-                  trailing: _buildTranscriptionTrailing(
-                    compact: false,
-                    copyItems: _jaHistory,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _historyCard(
-                  title: _translationCardTitle,
-                  items: _zhHistory,
-                  controller: _zhScrollController,
-                  height: 80,
-                  trailing: _buildCardTrailing(
-                    compact: false,
-                    copyItems: _zhHistory,
-                    logLabel: 'translation',
-                    control: _buildLanguageDropdown(
-                      value: _translationLanguage,
-                      labels: _translationLanguageLabels,
-                      onChanged: (value) {
-                        _setTranslationLanguage(value);
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _historyCard(
-                  title: _replyCardTitle,
-                  items: _replyItems,
-                  controller: _suggestionScrollController,
-                  height: 300,
-                  trailing: _buildReplyTrailing(compact: false),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildDefaultBody() => _buildAndroidSubtitleBody();
 
   Widget _buildAndroidSubtitleBody() {
     return Column(
@@ -2292,8 +1869,8 @@ class _WsTestPageState extends State<WsTestPage> {
                     Expanded(
                       child: _historyCard(
                         title: _replyCardTitle,
-                        items: _replyItems,
-                        controller: _suggestionScrollController,
+                        items: _summaryItems,
+                        controller: _summaryScrollController,
                         height: null,
                         trailing: _buildReplyTrailing(compact: false),
                       ),
@@ -2352,41 +1929,20 @@ class _WsTestPageState extends State<WsTestPage> {
             ],
           ),
         ),
-        if (widget.session.mode == SessionMode.subtitle)
-          PopupMenuItem(
-            value: WindowsRecordingMode.microphone,
-            child: Row(
-              children: [
-                Icon(
-                  _windowsRecordingMode == WindowsRecordingMode.microphone
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(l10n.recordingModeMicrophone)),
-              ],
-            ),
+        PopupMenuItem(
+          value: WindowsRecordingMode.microphone,
+          child: Row(
+            children: [
+              Icon(
+                _windowsRecordingMode == WindowsRecordingMode.microphone
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(l10n.recordingModeMicrophone)),
+            ],
           ),
-        if (widget.session.mode == SessionMode.conversation)
-          PopupMenuItem(
-            value: WindowsRecordingMode.systemLoopbackWithMic,
-            child: Row(
-              children: [
-                Icon(
-                  _windowsRecordingMode ==
-                          WindowsRecordingMode.systemLoopbackWithMic
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '${l10n.recordingModeSystemAudio} + ${l10n.recordingModeMicrophone}',
-                  ),
-                ),
-              ],
-            ),
-          ),
+        ),
       ],
     );
   }
@@ -2435,10 +1991,6 @@ class _WsTestPageState extends State<WsTestPage> {
       connected: _connected,
       isRecording: _isPrimaryRecordingOn,
       recordingModeLabel: _windowsRecordingModeLabel,
-      showMicMuteButton: _isWindowsConversationMode,
-      isMicMuted: _windowsUserMicMuted,
-      onToggleMicMute: _toggleWindowsUserMicMuted,
-      showPageRail: widget.session.mode == SessionMode.subtitle,
       selectedPageIndex: _windowsSidebarPageIndex,
       onPageSelected: (index) {
         setState(() => _windowsSidebarPageIndex = index);
@@ -2477,8 +2029,8 @@ class _WsTestPageState extends State<WsTestPage> {
       ),
       replyCard: _historyCard(
         title: _replyCardTitle,
-        items: _replyItems,
-        controller: _suggestionScrollController,
+        items: _summaryItems,
+        controller: _summaryScrollController,
         height: null,
         compact: true,
         trailing: _buildReplyTrailing(compact: true),
@@ -2905,23 +2457,6 @@ class _WsTestPageState extends State<WsTestPage> {
     );
   }
 
-  Widget _buildSuggestionRequestButton({required bool compact}) {
-    return IconButton(
-      onPressed: _connected ? _requestSuggestion : null,
-      tooltip: AppLocalizations.of(context)!.tooltipRequestSuggestion,
-      icon: const Icon(Icons.auto_awesome_rounded),
-      color: _accentText,
-      style: IconButton.styleFrom(
-        backgroundColor: _surfaceSoft,
-        disabledBackgroundColor: _surfaceMuted,
-        foregroundColor: _accentText,
-        disabledForegroundColor: const Color(0xFF9FA3B3),
-        minimumSize: Size.square(compact ? 30 : 34),
-        padding: EdgeInsets.all(compact ? 6 : 7),
-      ),
-    );
-  }
-
   Widget _buildCopyButton({
     required bool compact,
     required List<String> items,
@@ -2962,52 +2497,48 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Widget _buildReplyTrailing({required bool compact}) {
-    final control = widget.session.mode == SessionMode.conversation
-        ? _buildSuggestionRequestButton(compact: compact)
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed:
-                    _pendingSummaryRequestId == null &&
-                        !_finishingBeforeExit &&
-                        !_androidBackgroundFinalizing &&
-                        !_androidBackgroundStarting &&
-                        _finalizeWaiters.isEmpty
-                    ? () => unawaited(_requestSummary())
-                    : null,
-                tooltip: _pendingSummaryRequestId == null
-                    ? AppLocalizations.of(context)!.tooltipRequestSummary
-                    : AppLocalizations.of(context)!.summaryGenerating,
-                icon: _pendingSummaryRequestId == null
-                    ? const Icon(Icons.summarize_rounded, size: 18)
-                    : const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                color: _accentText,
-                style: IconButton.styleFrom(
-                  minimumSize: Size.square(compact ? 30 : 34),
-                  padding: EdgeInsets.all(compact ? 6 : 7),
+    final control = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          onPressed:
+              _pendingSummaryRequestId == null &&
+                  !_finishingBeforeExit &&
+                  !_androidBackgroundFinalizing &&
+                  !_androidBackgroundStarting &&
+                  _finalizeWaiters.isEmpty
+              ? () => unawaited(_requestSummary())
+              : null,
+          tooltip: _pendingSummaryRequestId == null
+              ? AppLocalizations.of(context)!.tooltipRequestSummary
+              : AppLocalizations.of(context)!.summaryGenerating,
+          icon: _pendingSummaryRequestId == null
+              ? const Icon(Icons.summarize_rounded, size: 18)
+              : const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-              ),
-              _buildLanguageDropdown(
-                value: _summaryLanguage,
-                labels: _summaryLanguageLabels,
-                compact: compact,
-                onChanged: (value) {
-                  _setSummaryLanguage(value);
-                },
-              ),
-            ],
-          );
+          color: _accentText,
+          style: IconButton.styleFrom(
+            minimumSize: Size.square(compact ? 30 : 34),
+            padding: EdgeInsets.all(compact ? 6 : 7),
+          ),
+        ),
+        _buildLanguageDropdown(
+          value: _summaryLanguage,
+          labels: _summaryLanguageLabels,
+          compact: compact,
+          onChanged: (value) {
+            _setSummaryLanguage(value);
+          },
+        ),
+      ],
+    );
 
     return _buildCardTrailing(
       compact: compact,
-      copyItems: _replyItems,
-      logLabel: widget.session.mode == SessionMode.conversation
-          ? 'suggestions'
-          : 'summary',
+      copyItems: _summaryItems,
+      logLabel: 'summary',
       control: control,
     );
   }

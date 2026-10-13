@@ -1,4 +1,4 @@
-enum SessionMode { conversation, subtitle }
+enum SessionMode { subtitle }
 
 enum SessionSyncStatus { synced, pending, failed }
 
@@ -311,7 +311,7 @@ class ConversationSession {
     required this.title,
     this.titleEditedByUser = false,
     required this.outline,
-    this.mode = SessionMode.conversation,
+    this.mode = SessionMode.subtitle,
     String? createdAt,
     String? updatedAt,
     this.deletedAt = '',
@@ -350,10 +350,8 @@ class ConversationSession {
           : 'Untitled',
       titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
-      mode: switch ((json['mode'] ?? 'conversation').toString()) {
-        'subtitle' => SessionMode.subtitle,
-        _ => SessionMode.conversation,
-      },
+      // Retired conversation sessions retain their data and open as subtitles.
+      mode: SessionMode.subtitle,
       createdAt: _stringOrEmpty(json['createdAt']).isNotEmpty
           ? _stringOrEmpty(json['createdAt'])
           : fallbackTimestamp,
@@ -393,9 +391,7 @@ class ConversationSession {
         }
 
         final legacySummaries =
-            (json['mode']?.toString() == 'subtitle'
-                    ? (json['suggestionHistory'] as List<dynamic>? ?? [])
-                    : const <dynamic>[])
+            (json['suggestionHistory'] as List<dynamic>? ?? [])
                 .map((e) => e.toString())
                 .where((e) => e.isNotEmpty)
                 .toList();

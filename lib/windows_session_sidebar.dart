@@ -6,10 +6,6 @@ class WindowsSessionSidebar extends StatelessWidget {
   final bool connected;
   final bool isRecording;
   final String recordingModeLabel;
-  final bool showMicMuteButton;
-  final bool isMicMuted;
-  final VoidCallback? onToggleMicMute;
-  final bool showPageRail;
   final int selectedPageIndex;
   final ValueChanged<int>? onPageSelected;
   final Widget transcriptCard;
@@ -23,10 +19,6 @@ class WindowsSessionSidebar extends StatelessWidget {
     required this.connected,
     required this.isRecording,
     required this.recordingModeLabel,
-    this.showMicMuteButton = false,
-    this.isMicMuted = false,
-    this.onToggleMicMute,
-    this.showPageRail = false,
     this.selectedPageIndex = 0,
     this.onPageSelected,
     required this.transcriptCard,
@@ -96,33 +88,6 @@ class WindowsSessionSidebar extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (showMicMuteButton) ...[
-                        const SizedBox(width: 8),
-                        IconButton(
-                          onPressed: isRecording ? onToggleMicMute : null,
-                          tooltip: isMicMuted
-                              ? 'Unmute microphone'
-                              : 'Mute microphone',
-                          icon: Icon(
-                            isMicMuted
-                                ? Icons.mic_off_rounded
-                                : Icons.mic_rounded,
-                            size: 18,
-                          ),
-                          color: isMicMuted
-                              ? const Color(0xFFB45B5B)
-                              : const Color(0xFF67627F),
-                          style: IconButton.styleFrom(
-                            backgroundColor: isMicMuted
-                                ? const Color(0xFFF4E8E8)
-                                : const Color(0xFFF8F8FB),
-                            disabledBackgroundColor: const Color(0xFFE9EAF0),
-                            disabledForegroundColor: const Color(0xFF9FA3B3),
-                            minimumSize: const Size.square(30),
-                            padding: const EdgeInsets.all(6),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -131,24 +96,20 @@ class WindowsSessionSidebar extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: showPageRail
-                            ? IndexedStack(
-                                index: selectedPageIndex,
-                                children: [
-                                  _buildMainPage(),
-                                  secondaryPage ?? const SizedBox.shrink(),
-                                  tertiaryPage ?? const SizedBox.shrink(),
-                                ],
-                              )
-                            : _buildMainPage(),
-                      ),
-                      if (showPageRail) ...[
-                        const SizedBox(width: 8),
-                        _PageRail(
-                          selectedIndex: selectedPageIndex,
-                          onSelected: onPageSelected,
+                        child: IndexedStack(
+                          index: selectedPageIndex,
+                          children: [
+                            _buildMainPage(),
+                            secondaryPage ?? const SizedBox.shrink(),
+                            tertiaryPage ?? const SizedBox.shrink(),
+                          ],
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                      _PageRail(
+                        selectedIndex: selectedPageIndex,
+                        onSelected: onPageSelected,
+                      ),
                     ],
                   ),
                 ),
@@ -161,28 +122,14 @@ class WindowsSessionSidebar extends StatelessWidget {
   }
 
   Widget _buildMainPage() {
-    if (showPageRail) {
-      return Column(
-        children: [
-          Expanded(child: transcriptCard),
-          const SizedBox(height: 10),
-          Expanded(child: translationCard),
-          const SizedBox(height: 10),
-          Expanded(child: replyCard),
-        ],
-      );
-    }
-
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          SizedBox(height: 150, child: transcriptCard),
-          const SizedBox(height: 10),
-          SizedBox(height: 150, child: translationCard),
-          const SizedBox(height: 10),
-          SizedBox(height: 375, child: replyCard),
-        ],
-      ),
+    return Column(
+      children: [
+        Expanded(child: transcriptCard),
+        const SizedBox(height: 10),
+        Expanded(child: translationCard),
+        const SizedBox(height: 10),
+        Expanded(child: replyCard),
+      ],
     );
   }
 }

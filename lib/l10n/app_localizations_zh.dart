@@ -27,13 +27,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionEditDialogTitle => '编辑会话';
 
   @override
-  String get sessionCreateDialogTitle => '新建会话';
-
-  @override
   String get sessionDeleteDialogTitle => '删除会话';
-
-  @override
-  String get sessionModeConversation => '对话模式';
 
   @override
   String get sessionModeSubtitle => '字幕模式';
@@ -47,9 +41,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fieldTitle => '标题';
 
   @override
-  String get fieldOutline => '提纲';
-
-  @override
   String get actionCancel => '取消';
 
   @override
@@ -60,11 +51,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get actionDelete => '删除';
-
-  @override
-  String conversationFallbackTitle(Object index) {
-    return 'Conversation $index';
-  }
 
   @override
   String get languageAuto => '自动';
@@ -91,27 +77,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTitle => '设置';
 
   @override
-  String get createModeConversation => '对话模式';
-
-  @override
-  String get createModeConversationHint => '填写标题和提纲，进入对话练习页面。';
-
-  @override
-  String get createModeSubtitle => '字幕模式';
-
-  @override
-  String get createModeSubtitleHint => '直接进入侧边字幕页面。';
-
-  @override
-  String get createModeTitle => '选择新建模式';
-
-  @override
-  String get createModeDescription => '请选择要创建的会话类型，可以是对话练习，也可以是字幕参考模式。';
-
-  @override
-  String get sessionPageTitle => 'WS Minimal Test';
-
-  @override
   String get recordingSettings => '录音设置';
 
   @override
@@ -119,9 +84,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recordingModeSystemAudio => '系统音频';
-
-  @override
-  String get recordingModeChromeAudio => 'Chrome 音频';
 
   @override
   String get buttonStartFlutterMic => '开始 Flutter 麦克风';
@@ -134,12 +96,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get buttonStopSystemAudio => '停止系统音频';
-
-  @override
-  String get buttonStartChromeAudio => '开始 Chrome 音频';
-
-  @override
-  String get buttonStopChromeAudio => '停止 Chrome 音频';
 
   @override
   String get buttonStartNativeMic => '开始原生麦克风';
@@ -163,9 +119,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get labelTranslation => '翻译';
 
   @override
-  String get labelNextReply => '下一句建议';
-
-  @override
   String get labelSummary => '内容总结';
 
   @override
@@ -185,9 +138,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get copyNotesSuccess => '笔记已复制到剪切板。';
-
-  @override
-  String get tooltipRequestSuggestion => '请求建议';
 
   @override
   String get tooltipCopyNotes => '复制笔记';
