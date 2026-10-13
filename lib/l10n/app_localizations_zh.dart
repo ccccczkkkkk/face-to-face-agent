@@ -169,6 +169,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get labelSummary => '内容总结';
 
   @override
+  String get tooltipRequestSummary => '总结新增转写';
+
+  @override
+  String get summaryGenerating => '正在生成总结……';
+
+  @override
+  String get summaryNoNewContent => '还没有可总结的新增完整转写。';
+
+  @override
+  String get summaryRequestFailed => '总结失败，请重试；转写内容已保留。';
+
+  @override
   String get copyNotesEmpty => '还没有可复制的笔记内容。';
 
   @override

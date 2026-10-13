@@ -297,6 +297,7 @@ class ConversationSession {
   List<String> zhHistory;
   List<String> suggestionHistory;
   List<SummaryEntry> summaryHistory;
+  int summaryEndIndex;
   List<ConversationAssistTurn> assistHistory;
   String transcriptionLanguage;
   String translationLanguage;
@@ -320,6 +321,7 @@ class ConversationSession {
     List<String>? zhHistory,
     List<String>? suggestionHistory,
     List<SummaryEntry>? summaryHistory,
+    this.summaryEndIndex = -1,
     List<ConversationAssistTurn>? assistHistory,
     this.transcriptionLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
@@ -375,6 +377,7 @@ class ConversationSession {
       translationLanguage: (json['translationLanguage'] ?? 'zh-Hans')
           .toString(),
       summaryLanguage: (json['summaryLanguage'] ?? 'source').toString(),
+      summaryEndIndex: (json['summaryEndIndex'] as num?)?.toInt() ?? -1,
       importantEventLanguage: (json['importantEventLanguage'] ?? 'source')
           .toString(),
       windowsRecordingMode: (json['windowsRecordingMode'] ?? '').toString(),
@@ -435,6 +438,7 @@ class ConversationSession {
       'windowsRecordingMode': windowsRecordingMode,
       'androidSubtitleAudioMode': androidSubtitleAudioMode,
       'summaryHistory': summaryHistory.map((entry) => entry.toJson()).toList(),
+      'summaryEndIndex': summaryEndIndex,
       'assistHistory': assistHistory.map((entry) => entry.toJson()).toList(),
     };
   }

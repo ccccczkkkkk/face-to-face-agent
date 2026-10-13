@@ -173,6 +173,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labelSummary => 'Summary';
 
   @override
+  String get tooltipRequestSummary => 'Summarize new transcripts';
+
+  @override
+  String get summaryGenerating => 'Generating summary...';
+
+  @override
+  String get summaryNoNewContent =>
+      'No new finalized transcripts to summarize.';
+
+  @override
+  String get summaryRequestFailed =>
+      'Summary failed. Please try again; your transcripts are saved.';
+
+  @override
   String get copyNotesEmpty => 'No notes are available to copy yet.';
 
   @override

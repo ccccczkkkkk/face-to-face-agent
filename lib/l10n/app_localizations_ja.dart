@@ -169,6 +169,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get labelSummary => '内容まとめ';
 
   @override
+  String get tooltipRequestSummary => '新しい文字起こしをまとめる';
+
+  @override
+  String get summaryGenerating => 'まとめを作成しています…';
+
+  @override
+  String get summaryNoNewContent => 'まとめる新しい確定済みの文字起こしはありません。';
+
+  @override
+  String get summaryRequestFailed =>
+      'まとめの作成に失敗しました。文字起こしは保存されています。もう一度お試しください。';
+
+  @override
   String get copyNotesEmpty => 'コピーできるノートはまだありません。';
 
   @override

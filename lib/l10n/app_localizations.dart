@@ -412,6 +412,30 @@ abstract class AppLocalizations {
   /// **'内容总结'**
   String get labelSummary;
 
+  /// No description provided for @tooltipRequestSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'总结新增转写'**
+  String get tooltipRequestSummary;
+
+  /// No description provided for @summaryGenerating.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在生成总结……'**
+  String get summaryGenerating;
+
+  /// No description provided for @summaryNoNewContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可总结的新增完整转写。'**
+  String get summaryNoNewContent;
+
+  /// No description provided for @summaryRequestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'总结失败，请重试；转写内容已保留。'**
+  String get summaryRequestFailed;
+
   /// No description provided for @copyNotesEmpty.
   ///
   /// In zh, this message translates to:

@@ -74,6 +74,8 @@ class _WsTestPageState extends State<WsTestPage> {
   final Map<String, int> _summaryIndexById = {};
   final Set<String> _pendingAssistRequestIds = {};
   int _assistRequestSequence = 0;
+  String? _pendingSummaryRequestId;
+  int _summaryEndIndex = -1;
 
   String _jaCurrentLine = '';
   String _transcriptionLanguage = 'auto';
@@ -164,6 +166,7 @@ class _WsTestPageState extends State<WsTestPage> {
     _zhHistory.addAll(widget.session.zhHistory);
     _suggestionHistory.addAll(widget.session.suggestionHistory);
     _summaryHistory.addAll(widget.session.summaryHistory);
+    _summaryEndIndex = widget.session.summaryEndIndex;
     _assistHistory.addAll(widget.session.assistHistory);
     for (int i = 0; i < _summaryHistory.length; i++) {
       final id = _summaryHistory[i].id.trim();
@@ -204,6 +207,7 @@ class _WsTestPageState extends State<WsTestPage> {
     widget.session.zhHistory = List.of(_zhHistory);
     widget.session.suggestionHistory = List.of(_suggestionHistory);
     widget.session.summaryHistory = List.of(_summaryHistory);
+    widget.session.summaryEndIndex = _summaryEndIndex;
     widget.session.assistHistory = List.of(_assistHistory);
     widget.session.transcriptionLanguage = _transcriptionLanguage;
     widget.session.translationLanguage = _translationLanguage;
@@ -704,6 +708,7 @@ class _WsTestPageState extends State<WsTestPage> {
             final finalizing = event['finalizing'] == true;
             setState(() {
               _connected = event['connected'] == true;
+              if (!_connected) _pendingSummaryRequestId = null;
               _androidBackgroundRecording = recording;
               _androidBackgroundFinalizing = finalizing;
               if (recording || finalizing || !active) {
@@ -777,6 +782,8 @@ class _WsTestPageState extends State<WsTestPage> {
           'mode': widget.session.mode.name,
           'transcription_language': _transcriptionLanguage,
           'translation_language': _translationLanguage,
+          'transcript_history': _jaHistory,
+          'summary_end_index': _summaryEndIndex,
         };
         ch.sink.add(jsonEncode(cfg));
         _log('SENT config');
@@ -821,6 +828,17 @@ class _WsTestPageState extends State<WsTestPage> {
       final type = (obj['type'] ?? '').toString();
       if (type == 'error') {
         unawaited(_handleServerError(obj));
+        return;
+      }
+      if (type == 'summary_complete') {
+        if (obj['request_id'] == _pendingSummaryRequestId) {
+          setState(() => _pendingSummaryRequestId = null);
+          if (obj['status'] == 'no_content') {
+            _showConnectionError(
+              AppLocalizations.of(context)!.summaryNoNewContent,
+            );
+          }
+        }
         return;
       }
       if (type == 'finalize_complete') {
@@ -884,6 +902,10 @@ class _WsTestPageState extends State<WsTestPage> {
           }
         } else if (type == 'summary') {
           _upsertSummary(obj);
+          final endIndex = (obj['summary_end_index'] as num?)?.toInt();
+          if (endIndex != null && endIndex > _summaryEndIndex) {
+            _summaryEndIndex = endIndex;
+          }
           _scheduleSessionPersist();
         } else if (type == 'subtitle_translation' || type == 'translation') {
           final segmentId = (obj['segment_id'] ?? '').toString();
@@ -937,7 +959,10 @@ class _WsTestPageState extends State<WsTestPage> {
         _completeAllFinalizeWaiters();
         _log('ERROR: $e');
         if (mounted) {
-          setState(() => _connected = false);
+          setState(() {
+            _connected = false;
+            _pendingSummaryRequestId = null;
+          });
         }
         unawaited(_syncAndroidStatusNotification());
       },
@@ -954,7 +979,10 @@ class _WsTestPageState extends State<WsTestPage> {
               : 'DONE (socket closed)',
         );
         if (mounted) {
-          setState(() => _connected = false);
+          setState(() {
+            _connected = false;
+            _pendingSummaryRequestId = null;
+          });
         }
         unawaited(_syncAndroidStatusNotification());
         if (wasRecording && mounted) {
@@ -972,7 +1000,10 @@ class _WsTestPageState extends State<WsTestPage> {
       _completeAllFinalizeWaiters();
       _channel = null;
       if (mounted) {
-        setState(() => _connected = false);
+        setState(() {
+          _connected = false;
+          _pendingSummaryRequestId = null;
+        });
       }
       _log('Disconnected');
       unawaited(_syncAndroidStatusNotification());
@@ -988,7 +1019,10 @@ class _WsTestPageState extends State<WsTestPage> {
     _socketWritable = false;
     _channel = null;
     if (mounted) {
-      setState(() => _connected = false);
+      setState(() {
+        _connected = false;
+        _pendingSummaryRequestId = null;
+      });
     }
     _log('Detached previous socket for new recording');
     unawaited(_syncAndroidStatusNotification());
@@ -1090,6 +1124,7 @@ class _WsTestPageState extends State<WsTestPage> {
 
     await _ensureAndroidNotificationPermission();
     if (!mounted) return;
+    if (_channel != null) _disconnect();
     final l10n = AppLocalizations.of(context)!;
     final config = <String, dynamic>{
       'type': 'config',
@@ -1100,6 +1135,8 @@ class _WsTestPageState extends State<WsTestPage> {
       'mode': widget.session.mode.name,
       'transcription_language': _transcriptionLanguage,
       'translation_language': _translationLanguage,
+      'transcript_history': _jaHistory,
+      'summary_end_index': _summaryEndIndex,
     };
 
     setState(() {
@@ -1252,6 +1289,7 @@ class _WsTestPageState extends State<WsTestPage> {
     _finishingBeforeExit = true;
     try {
       if (_isAndroidDevice &&
+          _channel == null &&
           (_androidBackgroundRecording ||
               _androidBackgroundStarting ||
               _androidBackgroundFinalizing ||
@@ -1395,6 +1433,41 @@ class _WsTestPageState extends State<WsTestPage> {
     }
   }
 
+  Future<void> _requestSummary() async {
+    if (_pendingSummaryRequestId != null ||
+        _finishingBeforeExit ||
+        _androidBackgroundFinalizing ||
+        _androidBackgroundStarting) {
+      return;
+    }
+    final requestId = 'summary_req_${DateTime.now().microsecondsSinceEpoch}';
+    setState(() => _pendingSummaryRequestId = requestId);
+    try {
+      final usesAndroidService =
+          _isAndroidDevice && _androidBackgroundRecording;
+      if (!usesAndroidService && (!_socketWritable || _channel == null)) {
+        if (!await _connect()) throw StateError('Server connection failed');
+      }
+      if (!mounted) return;
+      final payload = jsonEncode({
+        'type': 'request_summary',
+        'request_id': requestId,
+        'transcript_history': _jaHistory,
+      });
+      if (usesAndroidService) {
+        await _nativeRecorder.sendAndroidBackgroundMessage(payload);
+      } else {
+        _channel!.sink.add(payload);
+      }
+      _log('SENT request_summary');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _pendingSummaryRequestId = null);
+      _showConnectionError(AppLocalizations.of(context)!.summaryRequestFailed);
+      _log('Summary request failed: $error');
+    }
+  }
+
   String _conversationAssistTranscriptContext() {
     const maxChars = 16000;
     final lines = <String>[
@@ -1438,6 +1511,15 @@ class _WsTestPageState extends State<WsTestPage> {
     final message = (obj['message'] ?? 'Server error').toString();
     final reason = (obj['reason'] ?? '').toString();
     final detail = reason.isNotEmpty ? '$message ($reason)' : message;
+
+    if (stage == 'subtitle_summary' &&
+        obj['request_id'] == _pendingSummaryRequestId &&
+        mounted) {
+      setState(() => _pendingSummaryRequestId = null);
+      _showConnectionError(AppLocalizations.of(context)!.summaryRequestFailed);
+      _log('Server summary error: $detail');
+      return;
+    }
 
     if (stage == 'conversation_assist') {
       final requestId = (obj['request_id'] ?? '').toString().trim();
@@ -2882,13 +2964,42 @@ class _WsTestPageState extends State<WsTestPage> {
   Widget _buildReplyTrailing({required bool compact}) {
     final control = widget.session.mode == SessionMode.conversation
         ? _buildSuggestionRequestButton(compact: compact)
-        : _buildLanguageDropdown(
-            value: _summaryLanguage,
-            labels: _summaryLanguageLabels,
-            compact: compact,
-            onChanged: (value) {
-              _setSummaryLanguage(value);
-            },
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed:
+                    _pendingSummaryRequestId == null &&
+                        !_finishingBeforeExit &&
+                        !_androidBackgroundFinalizing &&
+                        !_androidBackgroundStarting &&
+                        _finalizeWaiters.isEmpty
+                    ? () => unawaited(_requestSummary())
+                    : null,
+                tooltip: _pendingSummaryRequestId == null
+                    ? AppLocalizations.of(context)!.tooltipRequestSummary
+                    : AppLocalizations.of(context)!.summaryGenerating,
+                icon: _pendingSummaryRequestId == null
+                    ? const Icon(Icons.summarize_rounded, size: 18)
+                    : const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                color: _accentText,
+                style: IconButton.styleFrom(
+                  minimumSize: Size.square(compact ? 30 : 34),
+                  padding: EdgeInsets.all(compact ? 6 : 7),
+                ),
+              ),
+              _buildLanguageDropdown(
+                value: _summaryLanguage,
+                labels: _summaryLanguageLabels,
+                compact: compact,
+                onChanged: (value) {
+                  _setSummaryLanguage(value);
+                },
+              ),
+            ],
           );
 
     return _buildCardTrailing(
