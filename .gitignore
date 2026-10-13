@@ -25,6 +25,11 @@ set_content_test.txt
 utf8_nobom_test.txt
 .codex/
 dist/
+# Local packaging scripts and standalone artifacts
+/build-release.ps1
+/build-release.cmd
+*.apk
+*.aab
 AGENTS.md
 docs/
 
