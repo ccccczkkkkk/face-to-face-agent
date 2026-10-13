@@ -16,6 +16,7 @@ class WindowsSessionSidebar extends StatelessWidget {
   final Widget translationCard;
   final Widget replyCard;
   final Widget? secondaryPage;
+  final Widget? tertiaryPage;
 
   const WindowsSessionSidebar({
     super.key,
@@ -32,6 +33,7 @@ class WindowsSessionSidebar extends StatelessWidget {
     required this.translationCard,
     required this.replyCard,
     this.secondaryPage,
+    this.tertiaryPage,
   });
 
   @override
@@ -135,6 +137,7 @@ class WindowsSessionSidebar extends StatelessWidget {
                                 children: [
                                   _buildMainPage(),
                                   secondaryPage ?? const SizedBox.shrink(),
+                                  tertiaryPage ?? const SizedBox.shrink(),
                                 ],
                               )
                             : _buildMainPage(),
@@ -214,6 +217,13 @@ class _PageRail extends StatelessWidget {
             tooltip: l10n.tooltipImportantEvents,
             selected: selectedIndex == 1,
             onTap: () => onSelected?.call(1),
+          ),
+          const SizedBox(height: 6),
+          _PageRailButton(
+            icon: Icons.forum_rounded,
+            tooltip: l10n.tooltipConversationAssist,
+            selected: selectedIndex == 2,
+            onTap: () => onSelected?.call(2),
           ),
         ],
       ),

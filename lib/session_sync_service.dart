@@ -269,15 +269,34 @@ class SessionSyncService {
                 item.urgency.trim().length,
           ),
     );
+    final assistTextLength = session.assistHistory.fold<int>(
+      0,
+      (sum, turn) =>
+          sum +
+          turn.request.trim().length +
+          turn.answer.trim().length +
+          turn.error.trim().length +
+          turn.expressions.fold<int>(
+            0,
+            (expressionSum, expression) =>
+                expressionSum +
+                expression.text.trim().length +
+                expression.reading.trim().length +
+                expression.meaning.trim().length +
+                expression.tone.trim().length,
+          ),
+    );
 
     return session.jaHistory.length * 1000000 +
         session.zhHistory.length * 1000000 +
         session.summaryHistory.length * 1000000 +
+        session.assistHistory.length * 100000 +
         session.suggestionHistory.length * 100000 +
         textLength(session.jaHistory) +
         textLength(session.zhHistory) +
         textLength(session.suggestionHistory) +
-        summaryTextLength;
+        summaryTextLength +
+        assistTextLength;
   }
 
   static Future<String> _getDeviceId() async {

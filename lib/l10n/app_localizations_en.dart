@@ -218,6 +218,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String androidNotificationFinalizing(Object mode) {
+    return 'Finishing - $mode';
+  }
+
+  @override
   String get emptyPlaceholder => 'Nothing here yet.';
 
   @override
@@ -242,4 +247,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get androidSystemAudioUnavailable =>
       'Android system audio capture is not available yet. Please use microphone mode for now.';
+
+  @override
+  String get labelConversationAssist => 'Conversation Assist';
+
+  @override
+  String get tooltipConversationAssist => 'Conversation assist';
+
+  @override
+  String get conversationAssistEmpty =>
+      'Ask how to express something naturally in the current conversation.';
+
+  @override
+  String get conversationAssistInputHint => 'What would you like to say?';
+
+  @override
+  String get conversationAssistSend => 'Send';
+
+  @override
+  String get conversationAssistWaiting => 'Preparing an expression...';
+
+  @override
+  String get conversationAssistConnectionFailed =>
+      'Could not connect to the conversation assist service.';
+
+  @override
+  String conversationAssistRequestFailed(Object message) {
+    return 'Conversation assist failed: $message';
+  }
 }

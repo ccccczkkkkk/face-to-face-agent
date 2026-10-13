@@ -213,6 +213,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String androidNotificationFinalizing(Object mode) {
+    return '正在完成处理 - $mode';
+  }
+
+  @override
   String get emptyPlaceholder => '这里还没有内容。';
 
   @override
@@ -235,4 +240,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get androidSystemAudioUnavailable => 'Android 系统音频采集暂不可用，请先使用麦克风模式。';
+
+  @override
+  String get labelConversationAssist => '对话辅助';
+
+  @override
+  String get tooltipConversationAssist => '对话辅助';
+
+  @override
+  String get conversationAssistEmpty => '可以询问在当前对话语境中如何自然表达。';
+
+  @override
+  String get conversationAssistInputHint => '你想表达什么？';
+
+  @override
+  String get conversationAssistSend => '发送';
+
+  @override
+  String get conversationAssistWaiting => '正在生成合适的表达……';
+
+  @override
+  String get conversationAssistConnectionFailed => '无法连接对话辅助服务。';
+
+  @override
+  String conversationAssistRequestFailed(Object message) {
+    return '对话辅助请求失败：$message';
+  }
 }

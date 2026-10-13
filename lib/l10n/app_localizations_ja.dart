@@ -213,6 +213,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String androidNotificationFinalizing(Object mode) {
+    return '処理を完了中 - $mode';
+  }
+
+  @override
   String get emptyPlaceholder => 'まだ内容はありません。';
 
   @override
@@ -236,4 +241,30 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get androidSystemAudioUnavailable =>
       'Android のシステム音声取得はまだ利用できません。今はマイクモードを使用してください。';
+
+  @override
+  String get labelConversationAssist => '会話アシスト';
+
+  @override
+  String get tooltipConversationAssist => '会話アシスト';
+
+  @override
+  String get conversationAssistEmpty => '現在の会話に合う自然な表現を質問できます。';
+
+  @override
+  String get conversationAssistInputHint => '何を伝えたいですか？';
+
+  @override
+  String get conversationAssistSend => '送信';
+
+  @override
+  String get conversationAssistWaiting => '適切な表現を作成しています…';
+
+  @override
+  String get conversationAssistConnectionFailed => '会話アシストサービスに接続できませんでした。';
+
+  @override
+  String conversationAssistRequestFailed(Object message) {
+    return '会話アシストに失敗しました：$message';
+  }
 }

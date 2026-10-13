@@ -94,6 +94,12 @@
       "mode": {}
     }
   },
+  "androidNotificationFinalizing": "Finishing - {mode}",
+  "@androidNotificationFinalizing": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
   "emptyPlaceholder": "Nothing here yet.",
   "noLogsYet": "No logs yet.",
   "labelImportantEvents": "Important Events",
@@ -101,5 +107,18 @@
   "tooltipImportantEvents": "Important events",
   "microphonePermissionRequired": "Microphone permission is required to start recording.",
   "microphonePermissionOpenSettings": "Open Settings",
-  "androidSystemAudioUnavailable": "Android system audio capture is not available yet. Please use microphone mode for now."
+  "androidSystemAudioUnavailable": "Android system audio capture is not available yet. Please use microphone mode for now.",
+  "labelConversationAssist": "Conversation Assist",
+  "tooltipConversationAssist": "Conversation assist",
+  "conversationAssistEmpty": "Ask how to express something naturally in the current conversation.",
+  "conversationAssistInputHint": "What would you like to say?",
+  "conversationAssistSend": "Send",
+  "conversationAssistWaiting": "Preparing an expression...",
+  "conversationAssistConnectionFailed": "Could not connect to the conversation assist service.",
+  "conversationAssistRequestFailed": "Conversation assist failed: {message}",
+  "@conversationAssistRequestFailed": {
+    "placeholders": {
+      "message": {}
+    }
+  }
 }

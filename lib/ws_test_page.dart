@@ -69,8 +69,11 @@ class _WsTestPageState extends State<WsTestPage> {
   final List<String> _zhHistory = [];
   final List<String> _suggestionHistory = [];
   final List<SummaryEntry> _summaryHistory = [];
+  final List<ConversationAssistTurn> _assistHistory = [];
   final Map<String, int> _segmentIndexById = {};
   final Map<String, int> _summaryIndexById = {};
+  final Set<String> _pendingAssistRequestIds = {};
+  int _assistRequestSequence = 0;
 
   String _jaCurrentLine = '';
   String _transcriptionLanguage = 'auto';
@@ -87,6 +90,7 @@ class _WsTestPageState extends State<WsTestPage> {
   bool _windowsUserMicMuted = false;
   int _windowsSidebarPageIndex = 0;
   int _mobileSubtitlePageIndex = 0;
+  final TextEditingController _assistInputController = TextEditingController();
 
   WindowsRecordingMode? _windowsRecordingModeFromSession(String value) {
     return switch (value) {
@@ -160,6 +164,7 @@ class _WsTestPageState extends State<WsTestPage> {
     _zhHistory.addAll(widget.session.zhHistory);
     _suggestionHistory.addAll(widget.session.suggestionHistory);
     _summaryHistory.addAll(widget.session.summaryHistory);
+    _assistHistory.addAll(widget.session.assistHistory);
     for (int i = 0; i < _summaryHistory.length; i++) {
       final id = _summaryHistory[i].id.trim();
       if (id.isNotEmpty) {
@@ -169,6 +174,10 @@ class _WsTestPageState extends State<WsTestPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollAllHistoryToBottom(jump: true);
     });
+
+    if (_isAndroidDevice) {
+      _listenToAndroidBackgroundRecording();
+    }
 
     if (_isWindowsDesktop) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -195,6 +204,7 @@ class _WsTestPageState extends State<WsTestPage> {
     widget.session.zhHistory = List.of(_zhHistory);
     widget.session.suggestionHistory = List.of(_suggestionHistory);
     widget.session.summaryHistory = List.of(_summaryHistory);
+    widget.session.assistHistory = List.of(_assistHistory);
     widget.session.transcriptionLanguage = _transcriptionLanguage;
     widget.session.translationLanguage = _translationLanguage;
     widget.session.summaryLanguage = _summaryLanguage;
@@ -396,6 +406,7 @@ class _WsTestPageState extends State<WsTestPage> {
   final ScrollController _jaScrollController = ScrollController();
   final ScrollController _zhScrollController = ScrollController();
   final ScrollController _suggestionScrollController = ScrollController();
+  final ScrollController _assistScrollController = ScrollController();
 
   final double _androidNativeGain = 4.0;
 
@@ -417,6 +428,8 @@ class _WsTestPageState extends State<WsTestPage> {
   bool get _needsAndroidMicrophonePermission =>
       !kIsWeb && Platform.isAndroid && _supportsNativeMic;
   bool get _isPrimaryRecordingOn =>
+      _androidBackgroundRecording ||
+      _androidBackgroundStarting ||
       _nativeMicOn ||
       _flutterMicOn ||
       _windowsUserMicOn ||
@@ -569,6 +582,7 @@ class _WsTestPageState extends State<WsTestPage> {
     _scrollToBottom(_jaScrollController, jump: jump);
     _scrollToBottom(_zhScrollController, jump: jump);
     _scrollToBottom(_suggestionScrollController, jump: jump);
+    _scrollToBottom(_assistScrollController, jump: jump);
   }
 
   void _scrollAllToBottomIfNeeded(_AutoScrollDecision decision) {
@@ -674,6 +688,61 @@ class _WsTestPageState extends State<WsTestPage> {
     }
   }
 
+  void _listenToAndroidBackgroundRecording() {
+    _androidRecordingSub = _nativeRecorder.androidRecordingEvents.listen(
+      (event) {
+        if (!mounted) return;
+        final eventSessionId = (event['session_id'] ?? '').toString();
+        if (eventSessionId.isNotEmpty && eventSessionId != widget.session.id) {
+          return;
+        }
+
+        switch ((event['type'] ?? '').toString()) {
+          case 'state':
+            final active = event['active'] == true;
+            final recording = event['recording'] == true;
+            final finalizing = event['finalizing'] == true;
+            setState(() {
+              _connected = event['connected'] == true;
+              _androidBackgroundRecording = recording;
+              _androidBackgroundFinalizing = finalizing;
+              if (recording || finalizing || !active) {
+                _androidBackgroundStarting = false;
+              }
+            });
+          case 'server_event':
+            final payload = (event['payload'] ?? '').toString();
+            if (payload.isNotEmpty) _handleServerPayload(payload);
+          case 'log':
+            final message = (event['message'] ?? '').toString();
+            if (message.isNotEmpty) _log(message);
+          case 'service_error':
+            final stage = (event['stage'] ?? '').toString();
+            final message = (event['message'] ?? 'Android recording error')
+                .toString();
+            final reason = (event['reason'] ?? '').toString();
+            _log('Android recording error [$stage]: $message $reason');
+            _showConnectionError(
+              reason.isEmpty ? message : '$message ($reason)',
+            );
+            setState(() {
+              _androidBackgroundStarting = false;
+              _androidBackgroundRecording = false;
+            });
+        }
+      },
+      onError: (error) {
+        if (!mounted) return;
+        _log('Android recording event error: $error');
+        setState(() {
+          _androidBackgroundStarting = false;
+          _androidBackgroundRecording = false;
+          _connected = false;
+        });
+      },
+    );
+  }
+
   Future<bool> _connect() async {
     final wsUrls = AppConfig.wsUrlsForMode(widget.session.mode);
     if (wsUrls.isEmpty) {
@@ -741,117 +810,124 @@ class _WsTestPageState extends State<WsTestPage> {
     return false;
   }
 
+  void _handleServerPayload(String payload) {
+    if (!mounted) return;
+    _log('RECV: $payload');
+
+    try {
+      final obj = jsonDecode(payload);
+      if (obj is! Map<String, dynamic>) return;
+
+      final type = (obj['type'] ?? '').toString();
+      if (type == 'error') {
+        unawaited(_handleServerError(obj));
+        return;
+      }
+      if (type == 'finalize_complete') {
+        final suggestedTitle = (obj['suggested_title'] ?? '').toString().trim();
+        if (suggestedTitle.isNotEmpty && !widget.session.titleEditedByUser) {
+          setState(() => widget.session.title = suggestedTitle);
+          _scheduleSessionPersist(delay: Duration.zero);
+        }
+        _completeFinalizeWaiter(
+          requestId: (obj['request_id'] ?? '').toString(),
+        );
+        _log('Server finalize complete (${(obj['reason'] ?? '').toString()})');
+        return;
+      }
+
+      final decision = _captureAutoScrollDecision();
+      setState(() {
+        if (type == 'transcript_delta') {
+          final delta = (obj['delta'] ?? obj['transcript'] ?? '').toString();
+          if (delta.isNotEmpty) _jaCurrentLine += delta;
+        } else if (type == 'transcript_final') {
+          final transcript = (obj['transcript'] ?? '').toString();
+          final segmentId = (obj['segment_id'] ?? '').toString();
+          final finalLine = transcript.isNotEmpty ? transcript : _jaCurrentLine;
+          if (finalLine.isNotEmpty) {
+            _upsertTranscriptSegment(
+              transcript: finalLine,
+              segmentId: segmentId,
+            );
+            _scheduleSessionPersist();
+          }
+          _jaCurrentLine = '';
+          _scheduleSessionPersist();
+        } else if (type == 'suggestion') {
+          final translation = (obj['zh_translation'] ?? '').toString();
+          final segmentId = (obj['segment_id'] ?? '').toString();
+          if (translation.isNotEmpty &&
+              _applyTranslationToSegment(translation, segmentId: segmentId)) {
+            _scheduleSessionPersist();
+          }
+
+          final suggestions = obj['next_say'];
+          if (suggestions is List && suggestions.isNotEmpty) {
+            final lines = <String>[];
+            for (final item in suggestions) {
+              if (item is! Map) continue;
+              final parts = <String>[];
+              final japanese = (item['ja'] ?? '').toString();
+              final romaji = (item['romaji'] ?? '').toString();
+              final translated = (item['zh'] ?? '').toString();
+              if (japanese.isNotEmpty) parts.add(japanese);
+              if (romaji.isNotEmpty) parts.add(romaji);
+              if (translated.isNotEmpty) parts.add(translated);
+              if (parts.isNotEmpty) lines.add(parts.join('\n'));
+            }
+            final block = lines.join('\n\n');
+            if (block.isNotEmpty) {
+              _suggestionHistory.add(block);
+              _scheduleSessionPersist();
+            }
+          }
+        } else if (type == 'summary') {
+          _upsertSummary(obj);
+          _scheduleSessionPersist();
+        } else if (type == 'subtitle_translation' || type == 'translation') {
+          final segmentId = (obj['segment_id'] ?? '').toString();
+          final translation =
+              (obj['translation'] ?? obj['zh_translation'] ?? '').toString();
+          if (translation.isNotEmpty &&
+              _applyTranslationToSegment(translation, segmentId: segmentId)) {
+            _scheduleSessionPersist();
+          }
+        } else if (type == 'conversation_assist_result') {
+          final result = ConversationAssistTurn.fromJson(obj);
+          final requestId = result.requestId.trim();
+          final index = _assistHistory.indexWhere(
+            (turn) => turn.requestId == requestId,
+          );
+          if (index >= 0) {
+            final existing = _assistHistory[index];
+            existing.targetLanguage = result.targetLanguage;
+            existing.answer = result.answer;
+            existing.error = '';
+            existing.expressions = result.expressions;
+          } else {
+            _assistHistory.add(result);
+          }
+          _pendingAssistRequestIds.remove(requestId);
+          _scheduleSessionPersist();
+        }
+      });
+      _scrollAllToBottomIfNeeded(decision);
+      if (type == 'conversation_assist_result') {
+        _scrollToBottom(_assistScrollController);
+      }
+    } catch (error) {
+      _log('Invalid server event: $error');
+    }
+  }
+
   void _listenToServerChannel(WebSocketChannel ch, int generation) {
     ch.stream.listen(
       (event) {
         if (generation != _connectionGeneration || !identical(_channel, ch)) {
           return;
         }
-        final s = event.toString();
-        _log('RECV: $s');
-
-        try {
-          final obj = jsonDecode(s);
-
-          if (obj is Map<String, dynamic>) {
-            final type = (obj['type'] ?? '').toString();
-            if (type == 'error') {
-              unawaited(_handleServerError(obj));
-              return;
-            }
-            if (type == 'finalize_complete') {
-              final suggestedTitle = (obj['suggested_title'] ?? '')
-                  .toString()
-                  .trim();
-              if (suggestedTitle.isNotEmpty &&
-                  !widget.session.titleEditedByUser) {
-                setState(() => widget.session.title = suggestedTitle);
-                _scheduleSessionPersist(delay: Duration.zero);
-              }
-              _completeFinalizeWaiter(
-                requestId: (obj['request_id'] ?? '').toString(),
-              );
-              _log(
-                'Server finalize complete (${(obj['reason'] ?? '').toString()})',
-              );
-              return;
-            }
-            final decision = _captureAutoScrollDecision();
-
-            setState(() {
-              if (type == 'transcript_delta') {
-                final delta = (obj['delta'] ?? obj['transcript'] ?? '')
-                    .toString();
-                if (delta.isNotEmpty) {
-                  _jaCurrentLine += delta;
-                }
-              } else if (type == 'transcript_final') {
-                final ja = (obj['transcript'] ?? '').toString();
-                final segmentId = (obj['segment_id'] ?? '').toString();
-                final finalLine = ja.isNotEmpty ? ja : _jaCurrentLine;
-
-                if (finalLine.isNotEmpty) {
-                  _upsertTranscriptSegment(
-                    transcript: finalLine,
-                    segmentId: segmentId,
-                  );
-                  _scheduleSessionPersist();
-                }
-                _jaCurrentLine = '';
-                _scheduleSessionPersist();
-              } else if (type == 'suggestion') {
-                final zh = (obj['zh_translation'] ?? '').toString();
-                final segmentId = (obj['segment_id'] ?? '').toString();
-
-                if (zh.isNotEmpty &&
-                    _applyTranslationToSegment(zh, segmentId: segmentId)) {
-                  _scheduleSessionPersist();
-                }
-
-                final ns = obj['next_say'];
-                if (ns is List && ns.isNotEmpty) {
-                  final lines = <String>[];
-                  for (final item in ns) {
-                    if (item is Map) {
-                      final jaLine = (item['ja'] ?? '').toString();
-                      final romaji = (item['romaji'] ?? '').toString();
-                      final zhLine = (item['zh'] ?? '').toString();
-
-                      final parts = <String>[];
-                      if (jaLine.isNotEmpty) parts.add(jaLine);
-                      if (romaji.isNotEmpty) parts.add(romaji);
-                      if (zhLine.isNotEmpty) parts.add(zhLine);
-
-                      if (parts.isNotEmpty) {
-                        lines.add(parts.join('\n'));
-                      }
-                    }
-                  }
-
-                  final block = lines.join('\n\n');
-                  if (block.isNotEmpty) {
-                    _suggestionHistory.add(block);
-                    _scheduleSessionPersist();
-                  }
-                }
-              } else if (type == 'summary') {
-                _upsertSummary(obj);
-                _scheduleSessionPersist();
-              } else if (type == 'subtitle_translation' ||
-                  type == 'translation') {
-                final segmentId = (obj['segment_id'] ?? '').toString();
-                final zh = (obj['translation'] ?? obj['zh_translation'] ?? '')
-                    .toString();
-                if (zh.isNotEmpty &&
-                    _applyTranslationToSegment(zh, segmentId: segmentId)) {
-                  _scheduleSessionPersist();
-                }
-              }
-            });
-
-            _scrollAllToBottomIfNeeded(decision);
-          }
-        } catch (_) {}
+        _handleServerPayload(event.toString());
       },
       onError: (e) {
         if (generation != _connectionGeneration || !identical(_channel, ch)) {
@@ -1002,6 +1078,56 @@ class _WsTestPageState extends State<WsTestPage> {
     _log('Audio capture paused after socket close');
   }
 
+  Future<void> _startAndroidBackgroundCapture() async {
+    final wsUrls = AppConfig.wsUrlsForMode(widget.session.mode);
+    if (wsUrls.isEmpty) {
+      const message =
+          'Connect failed: WS_URL/WS_URLS is missing. Please set it in .env';
+      _log(message);
+      _showConnectionError(message);
+      return;
+    }
+
+    await _ensureAndroidNotificationPermission();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final config = <String, dynamic>{
+      'type': 'config',
+      'session_id': widget.session.id,
+      'title': widget.session.title,
+      'title_edited_by_user': widget.session.titleEditedByUser,
+      'outline': _outlineCtl.text,
+      'mode': widget.session.mode.name,
+      'transcription_language': _transcriptionLanguage,
+      'translation_language': _translationLanguage,
+    };
+
+    setState(() {
+      _androidBackgroundStarting = true;
+      _androidBackgroundFinalizing = false;
+    });
+    try {
+      await _nativeRecorder.startAndroidBackgroundRecording(
+        wsUrls: wsUrls,
+        config: config,
+        sessionId: widget.session.id,
+        notificationTitle: l10n.appTitle,
+        recordingNotificationText: l10n.androidNotificationRecording(
+          _sessionModeLabel,
+        ),
+        finalizingNotificationText: l10n.androidNotificationFinalizing(
+          _sessionModeLabel,
+        ),
+      );
+      _log('Android background recording requested');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _androidBackgroundStarting = false);
+      _log('Start Android background recording failed: $error');
+      _showConnectionError(error.toString());
+    }
+  }
+
   Future<void> _startPrimaryCapture() async {
     if (_isAndroidSubtitleMode &&
         _androidSubtitleAudioMode ==
@@ -1015,6 +1141,11 @@ class _WsTestPageState extends State<WsTestPage> {
     if (_needsAndroidMicrophonePermission) {
       final hasPermission = await _ensureMicrophonePermission();
       if (!hasPermission) return;
+    }
+
+    if (_isAndroidDevice) {
+      await _startAndroidBackgroundCapture();
+      return;
     }
 
     // A fresh socket per recording avoids stale finalize/reset state leaking
@@ -1078,6 +1209,23 @@ class _WsTestPageState extends State<WsTestPage> {
   Future<void> _stopPrimaryCapture({
     String finalizeReason = 'pause_capture',
   }) async {
+    if (_isAndroidDevice) {
+      if (!_androidBackgroundRecording &&
+          !_androidBackgroundStarting &&
+          !_androidBackgroundFinalizing &&
+          !_connected) {
+        return;
+      }
+      setState(() {
+        _androidBackgroundRecording = false;
+        _androidBackgroundStarting = false;
+        _androidBackgroundFinalizing = true;
+      });
+      await _nativeRecorder.finalizeAndroidBackgroundRecording(finalizeReason);
+      _log('SENT Android finalize ($finalizeReason)');
+      return;
+    }
+
     await _stopLocalCaptureOnly();
     final finalizeChannel = _channel;
     if (finalizeChannel != null && _isSocketWritableFor(finalizeChannel)) {
@@ -1103,6 +1251,17 @@ class _WsTestPageState extends State<WsTestPage> {
     if (_finishingBeforeExit) return;
     _finishingBeforeExit = true;
     try {
+      if (_isAndroidDevice &&
+          (_androidBackgroundRecording ||
+              _androidBackgroundStarting ||
+              _androidBackgroundFinalizing ||
+              _connected)) {
+        await _nativeRecorder.finalizeAndroidBackgroundRecording('page_exit');
+        _log('SENT Android finalize (page_exit)');
+        await _flushSessionPersist();
+        return;
+      }
+
       if (_isPrimaryRecordingOn) {
         await _stopLocalCaptureOnly();
       }
@@ -1127,6 +1286,15 @@ class _WsTestPageState extends State<WsTestPage> {
     if (widget.session.mode != SessionMode.conversation) {
       return;
     }
+    if (_isAndroidDevice && _connected) {
+      unawaited(
+        _nativeRecorder.sendAndroidBackgroundMessage(
+          jsonEncode({'type': 'request_suggestion'}),
+        ),
+      );
+      _log('SENT Android request_suggestion');
+      return;
+    }
     if (!_connected || _channel == null) {
       _log('Suggestion request skipped: server is not connected');
       _showConnectionError(AppLocalizations.of(context)!.statusReady('Server'));
@@ -1136,6 +1304,119 @@ class _WsTestPageState extends State<WsTestPage> {
     final payload = jsonEncode({'type': 'request_suggestion'});
     _channel!.sink.add(payload);
     _log('SENT request_suggestion');
+  }
+
+  Future<void> _requestConversationAssist() async {
+    if (widget.session.mode != SessionMode.subtitle ||
+        _pendingAssistRequestIds.isNotEmpty) {
+      return;
+    }
+
+    final request = _assistInputController.text.trim();
+    if (request.isEmpty) return;
+
+    final usesAndroidServiceSocket =
+        _isAndroidDevice &&
+        (_androidBackgroundRecording || _androidBackgroundFinalizing);
+    if (!_connected || (!usesAndroidServiceSocket && _channel == null)) {
+      final connected = await _connect();
+      if (!mounted) return;
+      if (!connected) {
+        _showConnectionError(
+          AppLocalizations.of(context)!.conversationAssistConnectionFailed,
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+
+    final requestId =
+        'assist_${DateTime.now().microsecondsSinceEpoch}_${++_assistRequestSequence}';
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final explanationLanguage = localeCode == 'zh'
+        ? 'zh-Hans'
+        : (localeCode == 'ja' ? 'ja' : 'en');
+    final recentHistory = _assistHistory
+        .where(
+          (turn) =>
+              turn.answer.trim().isNotEmpty || turn.expressions.isNotEmpty,
+        )
+        .toList();
+    final payload = jsonEncode({
+      'type': 'request_conversation_assist',
+      'request_id': requestId,
+      'session_id': widget.session.id,
+      'request': request,
+      'target_language': _transcriptionLanguage,
+      'explanation_language': explanationLanguage,
+      'transcript_context': _conversationAssistTranscriptContext(),
+      'assist_history': recentHistory
+          .skip(recentHistory.length > 6 ? recentHistory.length - 6 : 0)
+          .map((turn) => turn.toJson())
+          .toList(),
+    });
+
+    setState(() {
+      _assistHistory.add(
+        ConversationAssistTurn(
+          requestId: requestId,
+          request: request,
+          targetLanguage: _transcriptionLanguage,
+        ),
+      );
+      _pendingAssistRequestIds.add(requestId);
+      _assistInputController.clear();
+    });
+    _scheduleSessionPersist();
+    _scrollToBottom(_assistScrollController);
+
+    try {
+      if (usesAndroidServiceSocket) {
+        await _nativeRecorder.sendAndroidBackgroundMessage(payload);
+        _log('SENT Android request_conversation_assist');
+      } else {
+        _channel!.sink.add(payload);
+        _log('SENT request_conversation_assist');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = AppLocalizations.of(
+        context,
+      )!.conversationAssistRequestFailed(error.toString());
+      setState(() {
+        _pendingAssistRequestIds.remove(requestId);
+        final index = _assistHistory.indexWhere(
+          (turn) => turn.requestId == requestId,
+        );
+        if (index >= 0) _assistHistory[index].error = message;
+      });
+      _scheduleSessionPersist();
+      _showConnectionError(message);
+    }
+  }
+
+  String _conversationAssistTranscriptContext() {
+    const maxChars = 16000;
+    final lines = <String>[
+      ..._jaHistory,
+      if (_jaCurrentLine.trim().isNotEmpty) _jaCurrentLine.trim(),
+    ];
+    final kept = <String>[];
+    var remaining = maxChars;
+    for (final line in lines.reversed) {
+      final normalized = line.trim();
+      if (normalized.isEmpty) continue;
+      if (normalized.length > remaining) {
+        if (kept.isEmpty && remaining > 0) {
+          kept.add(normalized.substring(normalized.length - remaining));
+        }
+        break;
+      }
+      kept.add(normalized);
+      remaining -= normalized.length + 1;
+      if (remaining <= 0) break;
+    }
+    return kept.reversed.join('\n');
   }
 
   void _selectAndroidSubtitleAudioMode(AndroidSubtitleAudioMode mode) {
@@ -1158,10 +1439,34 @@ class _WsTestPageState extends State<WsTestPage> {
     final reason = (obj['reason'] ?? '').toString();
     final detail = reason.isNotEmpty ? '$message ($reason)' : message;
 
+    if (stage == 'conversation_assist') {
+      final requestId = (obj['request_id'] ?? '').toString().trim();
+      if (mounted) {
+        setState(() {
+          _pendingAssistRequestIds.remove(requestId);
+          final index = _assistHistory.indexWhere(
+            (turn) => turn.requestId == requestId,
+          );
+          if (index >= 0) {
+            _assistHistory[index].error = detail;
+          }
+        });
+        _scheduleSessionPersist();
+        _scrollToBottom(_assistScrollController);
+      }
+    }
+
     _log('Server error [$stage]: $detail');
     _showConnectionError(detail);
 
     if (stage == 'stt_connection' && _isPrimaryRecordingOn) {
+      if (_isAndroidDevice) {
+        setState(() {
+          _androidBackgroundRecording = false;
+          _androidBackgroundStarting = false;
+        });
+        return;
+      }
       if (_isWindowsConversationMode) {
         if (_windowsUserMicOn || _windowsPeerCaptureOn) {
           await _stopWindowsConversationCapture();
@@ -1253,19 +1558,25 @@ class _WsTestPageState extends State<WsTestPage> {
     _flutterMicSub = null;
     unawaited(_nativeMicSub?.cancel());
     _nativeMicSub = null;
+    unawaited(_androidRecordingSub?.cancel());
+    _androidRecordingSub = null;
     if (_isWindowsDesktop) {
       unawaited(_nativeRecorder.stopUserMicrophone());
       unawaited(_nativeRecorder.stopPeerCapture());
-    } else {
+    } else if (!_isAndroidDevice) {
       unawaited(_nativeRecorder.stopRecording());
     }
     _flushSessionPersist();
     _jaScrollController.dispose();
     _zhScrollController.dispose();
     _suggestionScrollController.dispose();
+    _assistScrollController.dispose();
     _outlineCtl.dispose();
+    _assistInputController.dispose();
     _channel?.sink.close();
-    unawaited(_clearAndroidStatusNotification());
+    if (!_isAndroidDevice) {
+      unawaited(_clearAndroidStatusNotification());
+    }
     super.dispose();
   }
 
@@ -1276,6 +1587,10 @@ class _WsTestPageState extends State<WsTestPage> {
 
   final NativeAudioRecorder _nativeRecorder = NativeAudioRecorder();
   StreamSubscription<NativePcmChunk>? _nativeMicSub;
+  StreamSubscription<Map<String, dynamic>>? _androidRecordingSub;
+  bool _androidBackgroundRecording = false;
+  bool _androidBackgroundStarting = false;
+  bool _androidBackgroundFinalizing = false;
   bool _nativeMicOn = false;
   final BytesBuilder _nativePcmBuffer = BytesBuilder(copy: false);
   final BytesBuilder _userMicPcmBuffer = BytesBuilder(copy: false);
@@ -1776,9 +2091,11 @@ class _WsTestPageState extends State<WsTestPage> {
         body: body,
         floatingActionButton: _supportsPrimaryCapture
             ? FloatingActionButton.large(
-                onPressed: () async {
-                  await _togglePrimaryCapture();
-                },
+                onPressed: _androidBackgroundFinalizing
+                    ? null
+                    : () async {
+                        await _togglePrimaryCapture();
+                      },
                 child: Icon(_primaryCaptureIcon),
               )
             : null,
@@ -1902,6 +2219,7 @@ class _WsTestPageState extends State<WsTestPage> {
                   ],
                 ),
                 _buildImportantEventsPage(),
+                _buildConversationAssistPage(),
               ],
             ),
           ),
@@ -1919,6 +2237,10 @@ class _WsTestPageState extends State<WsTestPage> {
             NavigationDestination(
               icon: const Icon(Icons.checklist_sharp),
               label: AppLocalizations.of(context)!.labelImportantEvents,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.forum_rounded),
+              label: AppLocalizations.of(context)!.labelConversationAssist,
             ),
           ],
         ),
@@ -2080,6 +2402,296 @@ class _WsTestPageState extends State<WsTestPage> {
         trailing: _buildReplyTrailing(compact: true),
       ),
       secondaryPage: _buildImportantEventsPage(),
+      tertiaryPage: _buildConversationAssistPage(),
+    );
+  }
+
+  Widget _buildConversationAssistPage() {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: _surfaceSoft,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.labelConversationAssist,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF2A2D38),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _assistHistory.isEmpty
+                  ? Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(
+                        l10n.conversationAssistEmpty,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF707483),
+                          height: 1.4,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _assistScrollController,
+                      padding: const EdgeInsets.only(bottom: 8),
+                      itemCount: _assistHistory.length,
+                      itemBuilder: (context, index) {
+                        return _buildConversationAssistTurn(
+                          _assistHistory[index],
+                          index,
+                        );
+                      },
+                    ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: EdgeInsets.only(right: _isWindowsDesktop ? 0 : 68),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: _shadowColor,
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _assistInputController,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) {
+                          unawaited(_requestConversationAssist());
+                        },
+                        decoration: InputDecoration(
+                          hintText: l10n.conversationAssistInputHint,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            12,
+                            11,
+                            8,
+                            11,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _pendingAssistRequestIds.isEmpty
+                          ? () => unawaited(_requestConversationAssist())
+                          : null,
+                      tooltip: l10n.conversationAssistSend,
+                      icon: const Icon(Icons.arrow_upward_rounded, size: 19),
+                      color: _accentText,
+                      style: IconButton.styleFrom(
+                        backgroundColor: _accentSoft,
+                        disabledBackgroundColor: _surfaceMuted,
+                        minimumSize: const Size.square(34),
+                        padding: const EdgeInsets.all(7),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConversationAssistTurn(ConversationAssistTurn turn, int index) {
+    final l10n = AppLocalizations.of(context)!;
+    final waiting = _pendingAssistRequestIds.contains(turn.requestId);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 280),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: _accentSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: _StableContextSelectableText(
+                turn.request,
+                key: ValueKey('assist-request-${turn.requestId}-$index'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: Color(0xFF303341),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 300),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: waiting
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox.square(
+                          dimension: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            l10n.conversationAssistWaiting,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF707483),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _buildConversationAssistAnswer(turn, index),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConversationAssistAnswer(
+    ConversationAssistTurn turn,
+    int turnIndex,
+  ) {
+    if (turn.error.trim().isNotEmpty) {
+      return Text(
+        turn.error,
+        style: const TextStyle(
+          fontSize: 12,
+          height: 1.4,
+          color: Color(0xFFB45B5B),
+        ),
+      );
+    }
+
+    final children = <Widget>[];
+    if (turn.answer.trim().isNotEmpty) {
+      children.add(
+        _StableContextSelectableText(
+          turn.answer.trim(),
+          key: ValueKey('assist-answer-${turn.requestId}-$turnIndex'),
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: Color(0xFF303341),
+          ),
+        ),
+      );
+    }
+    for (int i = 0; i < turn.expressions.length; i++) {
+      final expression = turn.expressions[i];
+      if (children.isNotEmpty) children.add(const SizedBox(height: 9));
+      children.add(
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: _surfaceMuted,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _StableContextSelectableText(
+                expression.text,
+                key: ValueKey(
+                  'assist-expression-${turn.requestId}-$turnIndex-$i',
+                ),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                  color: Color(0xFF2A2D38),
+                ),
+              ),
+              if (expression.reading.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                _StableContextSelectableText(
+                  expression.reading.trim(),
+                  key: ValueKey(
+                    'assist-reading-${turn.requestId}-$turnIndex-$i',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    height: 1.35,
+                    color: Color(0xFF67627F),
+                  ),
+                ),
+              ],
+              if (expression.meaning.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                _StableContextSelectableText(
+                  expression.meaning.trim(),
+                  key: ValueKey(
+                    'assist-meaning-${turn.requestId}-$turnIndex-$i',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: Color(0xFF525664),
+                  ),
+                ),
+              ],
+              if (expression.tone.trim().isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  expression.tone.trim(),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: _accentText,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (children.isEmpty) {
+      return Text(
+        AppLocalizations.of(context)!.emptyPlaceholder,
+        style: const TextStyle(fontSize: 12, color: Color(0xFF707483)),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
     );
   }
 
@@ -2187,6 +2799,9 @@ class _WsTestPageState extends State<WsTestPage> {
                                     ],
                                     _StableContextSelectableText(
                                       text,
+                                      key: ValueKey(
+                                        'important-${item.id}-$index',
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Color(0xFF262936),
@@ -2342,6 +2957,9 @@ class _WsTestPageState extends State<WsTestPage> {
                     ),
                     child: _StableContextSelectableText(
                       items[i],
+                      key: ValueKey(
+                        'history-${identityHashCode(controller)}-$i',
+                      ),
                       style: TextStyle(
                         color: const Color(0xFF262936),
                         fontWeight: (!hasCurrent && i == lastIndex)
@@ -2360,6 +2978,7 @@ class _WsTestPageState extends State<WsTestPage> {
                     ),
                     child: _StableContextSelectableText(
                       currentLine,
+                      key: ValueKey('current-${identityHashCode(controller)}'),
                       style: const TextStyle(
                         color: _accentText,
                         fontWeight: FontWeight.w600,
@@ -2472,7 +3091,7 @@ class _WsTestPageState extends State<WsTestPage> {
 }
 
 class _StableContextSelectableText extends StatefulWidget {
-  const _StableContextSelectableText(this.data, {this.style});
+  const _StableContextSelectableText(this.data, {super.key, this.style});
 
   final String data;
   final TextStyle? style;
@@ -2485,9 +3104,26 @@ class _StableContextSelectableText extends StatefulWidget {
 class _StableContextSelectableTextState
     extends State<_StableContextSelectableText> {
   TextSelectionToolbarAnchors? _contextMenuAnchors;
+  late Widget _selectableText;
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    _selectableText = _buildSelectableText();
+  }
+
+  @override
+  void didUpdateWidget(covariant _StableContextSelectableText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data != widget.data || oldWidget.style != widget.style) {
+      _selectableText = _buildSelectableText();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _selectableText;
+
+  Widget _buildSelectableText() {
     return SelectableText(
       widget.data,
       style: widget.style,

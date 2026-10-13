@@ -21,16 +21,19 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     private val controlChannelName = "native_audio/control"
     private val pcmChannelName = "native_audio/pcm"
+    private val androidRecordingEventChannelName = "android_recording/events"
     private val statusNotificationChannelId = "face_agent_status"
     private val statusNotificationId = 2401
 
     private var eventSink: EventChannel.EventSink? = null
+    private var androidRecordingEventSink: EventChannel.EventSink? = null
 
     private var audioRecord: AudioRecord? = null
     private var recordThread: Thread? = null
@@ -58,6 +61,22 @@ class MainActivity : FlutterActivity() {
                 }
             })
 
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, androidRecordingEventChannelName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    androidRecordingEventSink = events
+                    AudioCaptureService.eventListener = { event ->
+                        runOnUiThread { androidRecordingEventSink?.success(event) }
+                    }
+                    AudioCaptureService.emitSnapshot()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    androidRecordingEventSink = null
+                    AudioCaptureService.eventListener = null
+                }
+            })
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, controlChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -80,6 +99,35 @@ class MainActivity : FlutterActivity() {
                     "clearStatusNotification" -> {
                         clearStatusNotification()
                         result.success(true)
+                    }
+                    "startAndroidBackgroundRecording" -> {
+                        val args = call.arguments as? Map<*, *>
+                        if (args == null) {
+                            result.error("INVALID_ARGS", "Recording arguments are missing", null)
+                        } else {
+                            AudioCaptureService.start(this, JSONObject(args).toString())
+                            result.success(true)
+                        }
+                    }
+                    "finalizeAndroidBackgroundRecording" -> {
+                        val reason = (call.arguments as? Map<*, *>)
+                            ?.get("reason")
+                            ?.toString()
+                            ?: "pause_capture"
+                        AudioCaptureService.requestFinalize(this, reason)
+                        result.success(true)
+                    }
+                    "sendAndroidBackgroundMessage" -> {
+                        val payload = (call.arguments as? Map<*, *>)
+                            ?.get("payload")
+                            ?.toString()
+                            .orEmpty()
+                        if (payload.isEmpty()) {
+                            result.error("INVALID_ARGS", "Message payload is missing", null)
+                        } else {
+                            AudioCaptureService.send(this, payload)
+                            result.success(true)
+                        }
                     }
                     else -> result.notImplemented()
                 }
@@ -295,6 +343,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        androidRecordingEventSink = null
+        AudioCaptureService.eventListener = null
         stopRecording()
         super.onDestroy()
     }

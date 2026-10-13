@@ -484,6 +484,12 @@ abstract class AppLocalizations {
   /// **'录音中 - {mode}'**
   String androidNotificationRecording(Object mode);
 
+  /// No description provided for @androidNotificationFinalizing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在完成处理 - {mode}'**
+  String androidNotificationFinalizing(Object mode);
+
   /// No description provided for @emptyPlaceholder.
   ///
   /// In zh, this message translates to:
@@ -531,6 +537,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'Android 系统音频采集暂不可用，请先使用麦克风模式。'**
   String get androidSystemAudioUnavailable;
+
+  /// No description provided for @labelConversationAssist.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话辅助'**
+  String get labelConversationAssist;
+
+  /// No description provided for @tooltipConversationAssist.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话辅助'**
+  String get tooltipConversationAssist;
+
+  /// No description provided for @conversationAssistEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以询问在当前对话语境中如何自然表达。'**
+  String get conversationAssistEmpty;
+
+  /// No description provided for @conversationAssistInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'你想表达什么？'**
+  String get conversationAssistInputHint;
+
+  /// No description provided for @conversationAssistSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get conversationAssistSend;
+
+  /// No description provided for @conversationAssistWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在生成合适的表达……'**
+  String get conversationAssistWaiting;
+
+  /// No description provided for @conversationAssistConnectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接对话辅助服务。'**
+  String get conversationAssistConnectionFailed;
+
+  /// No description provided for @conversationAssistRequestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话辅助请求失败：{message}'**
+  String conversationAssistRequestFailed(Object message);
 }
 
 class _AppLocalizationsDelegate

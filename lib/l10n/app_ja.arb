@@ -94,6 +94,12 @@
       "mode": {}
     }
   },
+  "androidNotificationFinalizing": "処理を完了中 - {mode}",
+  "@androidNotificationFinalizing": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
   "emptyPlaceholder": "まだ内容はありません。",
   "noLogsYet": "まだログはありません。",
   "labelImportantEvents": "重要な出来事",
@@ -101,5 +107,18 @@
   "tooltipImportantEvents": "重要な出来事",
   "microphonePermissionRequired": "録音を開始するにはマイク権限が必要です。",
   "microphonePermissionOpenSettings": "設定を開く",
-  "androidSystemAudioUnavailable": "Android のシステム音声取得はまだ利用できません。今はマイクモードを使用してください。"
+  "androidSystemAudioUnavailable": "Android のシステム音声取得はまだ利用できません。今はマイクモードを使用してください。",
+  "labelConversationAssist": "会話アシスト",
+  "tooltipConversationAssist": "会話アシスト",
+  "conversationAssistEmpty": "現在の会話に合う自然な表現を質問できます。",
+  "conversationAssistInputHint": "何を伝えたいですか？",
+  "conversationAssistSend": "送信",
+  "conversationAssistWaiting": "適切な表現を作成しています…",
+  "conversationAssistConnectionFailed": "会話アシストサービスに接続できませんでした。",
+  "conversationAssistRequestFailed": "会話アシストに失敗しました：{message}",
+  "@conversationAssistRequestFailed": {
+    "placeholders": {
+      "message": {}
+    }
+  }
 }

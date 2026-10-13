@@ -206,6 +206,81 @@ class SummaryEntry {
   }
 }
 
+class ConversationAssistExpression {
+  String text;
+  String reading;
+  String meaning;
+  String tone;
+
+  ConversationAssistExpression({
+    required this.text,
+    this.reading = '',
+    this.meaning = '',
+    this.tone = '',
+  });
+
+  factory ConversationAssistExpression.fromJson(Map<String, dynamic> json) {
+    return ConversationAssistExpression(
+      text: _stringOrEmpty(json['text']),
+      reading: _stringOrEmpty(json['reading']),
+      meaning: _stringOrEmpty(json['meaning']),
+      tone: _stringOrEmpty(json['tone']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'text': text, 'reading': reading, 'meaning': meaning, 'tone': tone};
+  }
+}
+
+class ConversationAssistTurn {
+  String requestId;
+  String request;
+  String targetLanguage;
+  String answer;
+  String error;
+  List<ConversationAssistExpression> expressions;
+
+  ConversationAssistTurn({
+    required this.requestId,
+    required this.request,
+    this.targetLanguage = 'auto',
+    this.answer = '',
+    this.error = '',
+    List<ConversationAssistExpression>? expressions,
+  }) : expressions = expressions ?? [];
+
+  factory ConversationAssistTurn.fromJson(Map<String, dynamic> json) {
+    final rawExpressions = json['expressions'];
+    return ConversationAssistTurn(
+      requestId: _stringOrEmpty(json['request_id'] ?? json['requestId']),
+      request: _stringOrEmpty(json['request']),
+      targetLanguage: _stringOrEmpty(
+        json['target_language'] ?? json['targetLanguage'] ?? 'auto',
+      ),
+      answer: _stringOrEmpty(json['answer']),
+      error: _stringOrEmpty(json['error']),
+      expressions: rawExpressions is List
+          ? rawExpressions
+                .whereType<Map<String, dynamic>>()
+                .map(ConversationAssistExpression.fromJson)
+                .toList()
+          : <ConversationAssistExpression>[],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'request_id': requestId,
+      'request': request,
+      'target_language': targetLanguage,
+      'answer': answer,
+      'error': error,
+      'expressions': expressions.map((entry) => entry.toJson()).toList(),
+    };
+  }
+}
+
 class ConversationSession {
   String id;
   String title;
@@ -222,6 +297,7 @@ class ConversationSession {
   List<String> zhHistory;
   List<String> suggestionHistory;
   List<SummaryEntry> summaryHistory;
+  List<ConversationAssistTurn> assistHistory;
   String transcriptionLanguage;
   String translationLanguage;
   String summaryLanguage;
@@ -244,6 +320,7 @@ class ConversationSession {
     List<String>? zhHistory,
     List<String>? suggestionHistory,
     List<SummaryEntry>? summaryHistory,
+    List<ConversationAssistTurn>? assistHistory,
     this.transcriptionLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
     this.summaryLanguage = 'source',
@@ -255,7 +332,8 @@ class ConversationSession {
        jaHistory = jaHistory ?? [],
        zhHistory = zhHistory ?? [],
        suggestionHistory = suggestionHistory ?? [],
-       summaryHistory = summaryHistory ?? [];
+       summaryHistory = summaryHistory ?? [],
+       assistHistory = assistHistory ?? [];
 
   factory ConversationSession.fromJson(Map<String, dynamic> json) {
     final id = _stringOrEmpty(json['id']).trim();
@@ -328,6 +406,10 @@ class ConversationSession {
             ),
         ];
       }(),
+      assistHistory: (json['assistHistory'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(ConversationAssistTurn.fromJson)
+          .toList(),
     );
   }
 
@@ -353,6 +435,7 @@ class ConversationSession {
       'windowsRecordingMode': windowsRecordingMode,
       'androidSubtitleAudioMode': androidSubtitleAudioMode,
       'summaryHistory': summaryHistory.map((entry) => entry.toJson()).toList(),
+      'assistHistory': assistHistory.map((entry) => entry.toJson()).toList(),
     };
   }
 

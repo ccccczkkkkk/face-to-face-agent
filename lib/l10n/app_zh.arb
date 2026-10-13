@@ -94,6 +94,12 @@
       "mode": {}
     }
   },
+  "androidNotificationFinalizing": "正在完成处理 - {mode}",
+  "@androidNotificationFinalizing": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
   "emptyPlaceholder": "这里还没有内容。",
   "noLogsYet": "还没有日志。",
   "labelImportantEvents": "重要事件",
@@ -101,5 +107,18 @@
   "tooltipImportantEvents": "重要事件",
   "microphonePermissionRequired": "需要麦克风权限才能开始录音。",
   "microphonePermissionOpenSettings": "打开设置",
-  "androidSystemAudioUnavailable": "Android 系统音频采集暂不可用，请先使用麦克风模式。"
+  "androidSystemAudioUnavailable": "Android 系统音频采集暂不可用，请先使用麦克风模式。",
+  "labelConversationAssist": "对话辅助",
+  "tooltipConversationAssist": "对话辅助",
+  "conversationAssistEmpty": "可以询问在当前对话语境中如何自然表达。",
+  "conversationAssistInputHint": "你想表达什么？",
+  "conversationAssistSend": "发送",
+  "conversationAssistWaiting": "正在生成合适的表达……",
+  "conversationAssistConnectionFailed": "无法连接对话辅助服务。",
+  "conversationAssistRequestFailed": "对话辅助请求失败：{message}",
+  "@conversationAssistRequestFailed": {
+    "placeholders": {
+      "message": {}
+    }
+  }
 }

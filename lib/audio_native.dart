@@ -12,6 +12,9 @@ class NativePcmChunk {
 class NativeAudioRecorder {
   static const MethodChannel _control = MethodChannel('native_audio/control');
   static const EventChannel _pcm = EventChannel('native_audio/pcm');
+  static const EventChannel _androidRecordingEvents = EventChannel(
+    'android_recording/events',
+  );
 
   Stream<NativePcmChunk> get pcmStream {
     return _pcm.receiveBroadcastStream().map((event) {
@@ -35,6 +38,47 @@ class NativeAudioRecorder {
         );
       }
       throw StateError('Unexpected PCM event type: ${event.runtimeType}');
+    });
+  }
+
+  Stream<Map<String, dynamic>> get androidRecordingEvents {
+    return _androidRecordingEvents.receiveBroadcastStream().map((event) {
+      if (event is Map) {
+        return event.map((key, value) => MapEntry(key.toString(), value));
+      }
+      throw StateError(
+        'Unexpected Android recording event: ${event.runtimeType}',
+      );
+    });
+  }
+
+  Future<void> startAndroidBackgroundRecording({
+    required List<String> wsUrls,
+    required Map<String, dynamic> config,
+    required String sessionId,
+    required String notificationTitle,
+    required String recordingNotificationText,
+    required String finalizingNotificationText,
+  }) async {
+    await _control.invokeMethod('startAndroidBackgroundRecording', {
+      'ws_urls': wsUrls,
+      'config': config,
+      'session_id': sessionId,
+      'notification_title': notificationTitle,
+      'recording_notification_text': recordingNotificationText,
+      'finalizing_notification_text': finalizingNotificationText,
+    });
+  }
+
+  Future<void> finalizeAndroidBackgroundRecording(String reason) async {
+    await _control.invokeMethod('finalizeAndroidBackgroundRecording', {
+      'reason': reason,
+    });
+  }
+
+  Future<void> sendAndroidBackgroundMessage(String payload) async {
+    await _control.invokeMethod('sendAndroidBackgroundMessage', {
+      'payload': payload,
     });
   }
 
