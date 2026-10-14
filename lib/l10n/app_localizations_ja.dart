@@ -230,4 +230,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String conversationAssistRequestFailed(Object message) {
     return '会話アシストに失敗しました：$message';
   }
+
+  @override
+  String get menuMore => 'その他の操作';
+
+  @override
+  String get actionRefresh => '更新';
+
+  @override
+  String get actionRefreshing => '更新中...';
+
+  @override
+  String get settingsLanguage => '表示言語';
+
+  @override
+  String get darkMode => 'ダークモード';
+
+  @override
+  String get featureComingSoon => '準備中';
+
+  @override
+  String get refreshFailed => '更新できませんでした。ローカルの履歴は引き続き利用できます。';
 }

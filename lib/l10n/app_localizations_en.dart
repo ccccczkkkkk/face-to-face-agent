@@ -236,4 +236,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String conversationAssistRequestFailed(Object message) {
     return 'Conversation assist failed: $message';
   }
+
+  @override
+  String get menuMore => 'More options';
+
+  @override
+  String get actionRefresh => 'Refresh';
+
+  @override
+  String get actionRefreshing => 'Refreshing...';
+
+  @override
+  String get settingsLanguage => 'App language';
+
+  @override
+  String get darkMode => 'Dark mode';
+
+  @override
+  String get featureComingSoon => 'Coming soon';
+
+  @override
+  String get refreshFailed =>
+      'Unable to refresh. Your local sessions are still available.';
 }

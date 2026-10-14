@@ -513,6 +513,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'对话辅助请求失败：{message}'**
   String conversationAssistRequestFailed(Object message);
+
+  /// No description provided for @menuMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get menuMore;
+
+  /// No description provided for @actionRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get actionRefresh;
+
+  /// No description provided for @actionRefreshing.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新中...'**
+  String get actionRefreshing;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面语言'**
+  String get settingsLanguage;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'深色模式'**
+  String get darkMode;
+
+  /// No description provided for @featureComingSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未开放'**
+  String get featureComingSoon;
+
+  /// No description provided for @refreshFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新失败，本地会话仍然保留。'**
+  String get refreshFailed;
 }
 
 class _AppLocalizationsDelegate

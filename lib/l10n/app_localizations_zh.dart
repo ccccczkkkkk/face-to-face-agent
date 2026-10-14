@@ -228,4 +228,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String conversationAssistRequestFailed(Object message) {
     return '对话辅助请求失败：$message';
   }
+
+  @override
+  String get menuMore => '更多操作';
+
+  @override
+  String get actionRefresh => '刷新';
+
+  @override
+  String get actionRefreshing => '刷新中...';
+
+  @override
+  String get settingsLanguage => '界面语言';
+
+  @override
+  String get darkMode => '深色模式';
+
+  @override
+  String get featureComingSoon => '暂未开放';
+
+  @override
+  String get refreshFailed => '刷新失败，本地会话仍然保留。';
 }

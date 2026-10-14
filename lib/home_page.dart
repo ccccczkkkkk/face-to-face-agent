@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'app_settings.dart';
 import 'conversation_session.dart';
 import 'l10n/app_localizations.dart';
 import 'session_sync_service.dart';
+import 'settings_page.dart';
 import 'ws_test_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -18,23 +18,51 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final List<ConversationSession> _sessions = [];
+  Future<void>? _refreshFuture;
+  bool _refreshing = false;
 
   bool get _isWindowsDesktop => !kIsWeb && Platform.isWindows;
+  bool get _isAndroid => !kIsWeb && Platform.isAndroid;
 
   @override
   void initState() {
     super.initState();
-    _loadSessions();
+    _refreshSessions(loadLocalFirst: true);
   }
 
-  Future<void> _loadSessions() async {
-    final local = await SessionSyncService.loadLocalSessions();
-    if (!mounted) return;
-    _replaceSessions(local);
+  Future<void> _refreshSessions({bool loadLocalFirst = false}) {
+    return _refreshFuture ??= _performRefresh(
+      loadLocalFirst: loadLocalFirst,
+    ).whenComplete(() => _refreshFuture = null);
+  }
 
-    final loaded = await SessionSyncService.loadSessions();
-    if (!mounted) return;
-    _mergeSyncedSessionsIntoView(loaded);
+  Future<void> _performRefresh({required bool loadLocalFirst}) async {
+    setState(() => _refreshing = true);
+    try {
+      if (loadLocalFirst) {
+        final local = await SessionSyncService.loadLocalSessions();
+        if (!mounted) return;
+        _replaceSessions(local);
+      }
+      final loaded = await SessionSyncService.loadSessions();
+      if (!mounted) return;
+      _mergeSyncedSessionsIntoView(loaded);
+    } catch (error) {
+      debugPrint('Home refresh failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.refreshFailed)),
+      );
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+    );
   }
 
   void _replaceSessions(List<ConversationSession> sessions) {
@@ -319,85 +347,136 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final sessionList = _buildSessionList(l10n);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.homeTitle),
         actions: [
           PopupMenuButton<String>(
-            tooltip: l10n.settingsTitle,
+            tooltip: l10n.menuMore,
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
-              if (value == 'system') {
-                setAppLocale(null);
-              } else if (value == 'zh') {
-                setAppLocale(const Locale('zh'));
-              } else if (value == 'en') {
-                setAppLocale(const Locale('en'));
-              } else if (value == 'ja') {
-                setAppLocale(const Locale('ja'));
+              if (value == 'refresh') {
+                _refreshSessions();
+              } else if (value == 'settings') {
+                _openSettings();
               }
             },
             itemBuilder: (context) => [
-              PopupMenuItem(value: 'system', child: Text(l10n.languageSystem)),
-              PopupMenuItem(value: 'zh', child: Text(l10n.languageChinese)),
-              PopupMenuItem(value: 'en', child: Text(l10n.languageEnglish)),
-              PopupMenuItem(value: 'ja', child: Text(l10n.languageJapanese)),
+              PopupMenuItem(
+                value: 'refresh',
+                enabled: !_refreshing,
+                child: Row(
+                  children: [
+                    const Icon(Icons.refresh_rounded, size: 20),
+                    const SizedBox(width: 12),
+                    Text(
+                      _refreshing ? l10n.actionRefreshing : l10n.actionRefresh,
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    const Icon(Icons.settings_outlined, size: 20),
+                    const SizedBox(width: 12),
+                    Text(l10n.settingsTitle),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'darkMode',
+                enabled: false,
+                child: Row(
+                  children: [
+                    const Icon(Icons.dark_mode_outlined, size: 20),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.darkMode),
+                        Text(
+                          l10n.featureComingSoon,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ],
       ),
-      body: _sessions.isEmpty
-          ? Center(child: Text(l10n.homeEmpty))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 90),
-              children: [
-                for (final group in _buildSessionGroups()) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-                    child: Text(
-                      _formatDateHeader(group.date),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF7A7D89),
-                        letterSpacing: 0.45,
-                      ),
-                    ),
-                  ),
-                  for (final session in group.sessions) ...[
-                    _SessionListCard(
-                      session: session,
-                      tint: const Color(0xFF8A4B08),
-                      icon: Icons.subtitles_outlined,
-                      preview: _sessionPreview(session),
-                      onTap: () async {
-                        await _openSession(session);
-                      },
-                      onLongPress: _isWindowsDesktop
-                          ? null
-                          : () async {
-                              await _showSessionActions(session);
-                            },
-                      onSecondaryTapDown: _isWindowsDesktop
-                          ? (details) async {
-                              await _showSessionContextMenu(
-                                session,
-                                details.globalPosition,
-                              );
-                            }
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-              ],
-            ),
+      body: _isAndroid
+          ? RefreshIndicator(onRefresh: _refreshSessions, child: sessionList)
+          : sessionList,
       floatingActionButton: FloatingActionButton(
         onPressed: _createSubtitleSession,
         child: const Icon(Icons.add),
       ),
     );
+  }
+
+  Widget _buildSessionList(AppLocalizations l10n) {
+    return _sessions.isEmpty
+        ? CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Text(l10n.homeEmpty)),
+              ),
+            ],
+          )
+        : ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 90),
+            children: [
+              for (final group in _buildSessionGroups()) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+                  child: Text(
+                    _formatDateHeader(group.date),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF7A7D89),
+                      letterSpacing: 0.45,
+                    ),
+                  ),
+                ),
+                for (final session in group.sessions) ...[
+                  _SessionListCard(
+                    session: session,
+                    tint: const Color(0xFF8A4B08),
+                    icon: Icons.subtitles_outlined,
+                    preview: _sessionPreview(session),
+                    onTap: () async {
+                      await _openSession(session);
+                    },
+                    onLongPress: _isWindowsDesktop
+                        ? null
+                        : () async {
+                            await _showSessionActions(session);
+                          },
+                    onSecondaryTapDown: _isWindowsDesktop
+                        ? (details) async {
+                            await _showSessionContextMenu(
+                              session,
+                              details.globalPosition,
+                            );
+                          }
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ],
+          );
   }
 }
 

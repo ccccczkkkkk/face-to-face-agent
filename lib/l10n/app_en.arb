@@ -103,5 +103,12 @@
     "placeholders": {
       "message": {}
     }
-  }
+  },
+  "menuMore": "More options",
+  "actionRefresh": "Refresh",
+  "actionRefreshing": "Refreshing...",
+  "settingsLanguage": "App language",
+  "darkMode": "Dark mode",
+  "featureComingSoon": "Coming soon",
+  "refreshFailed": "Unable to refresh. Your local sessions are still available."
 }

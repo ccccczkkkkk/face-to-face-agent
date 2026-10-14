@@ -103,5 +103,12 @@
     "placeholders": {
       "message": {}
     }
-  }
+  },
+  "menuMore": "更多操作",
+  "actionRefresh": "刷新",
+  "actionRefreshing": "刷新中...",
+  "settingsLanguage": "界面语言",
+  "darkMode": "深色模式",
+  "featureComingSoon": "暂未开放",
+  "refreshFailed": "刷新失败，本地会话仍然保留。"
 }
