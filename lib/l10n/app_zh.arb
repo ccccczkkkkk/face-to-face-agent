@@ -110,5 +110,76 @@
   "settingsLanguage": "界面语言",
   "darkMode": "深色模式",
   "featureComingSoon": "暂未开放",
-  "refreshFailed": "刷新失败，本地会话仍然保留。"
+  "refreshFailed": "刷新失败，本地会话仍然保留。",
+  "syncDownloadFailed": "下载会话失败：{reason}\n仍显示本地记录。",
+  "@syncDownloadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUploadFailed": "上传会话失败：{reason}\n内容已保留在本地，稍后重试同步。",
+  "@syncUploadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "localStorageFailed": "本地保存或读取失败：{reason}",
+  "@localStorageFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAddressMissing": "未配置同步地址，请检查 .env 中的 SYNC_URL / WS_URL。",
+  "connectionAddressMissing": "未配置服务器地址，请检查 .env 中的 WS_URL / WS_URLS。",
+  "connectionFailed": "连接服务器失败：{reason}",
+  "@connectionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionLost": "与服务器的连接已中断：{reason}",
+  "@connectionLost": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureTimeout": "连接超时，请检查网络或服务器是否在线。",
+  "failureInvalidResponse": "服务器返回的内容格式不正确。",
+  "failureNetwork": "网络连接失败：{reason}",
+  "@failureNetwork": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureSecureConnection": "安全连接失败，请检查 HTTPS/WSS 证书和设备时间。",
+  "failureUnknown": "服务器未提供具体原因。",
+  "finalizeTimedOut": "等待服务端收尾超时。现有内容会保存到本地，未完成内容可稍后同步。",
+  "finalizeFailed": "服务端收尾失败：{reason}",
+  "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "audioCaptureFailed": "音频处理失败：{reason}",
+  "@audioCaptureFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

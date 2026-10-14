@@ -110,5 +110,76 @@
   "settingsLanguage": "表示言語",
   "darkMode": "ダークモード",
   "featureComingSoon": "準備中",
-  "refreshFailed": "更新できませんでした。ローカルの履歴は引き続き利用できます。"
+  "refreshFailed": "更新できませんでした。ローカルの履歴は引き続き利用できます。",
+  "syncDownloadFailed": "履歴のダウンロードに失敗しました：{reason}\nローカルの履歴を引き続き表示します。",
+  "@syncDownloadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUploadFailed": "履歴のアップロードに失敗しました：{reason}\n内容はローカルに保存されています。後で同期を再試行してください。",
+  "@syncUploadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "localStorageFailed": "ローカルの保存または読み込みに失敗しました：{reason}",
+  "@localStorageFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAddressMissing": "同期先が未設定です。.env の SYNC_URL / WS_URL を確認してください。",
+  "connectionAddressMissing": "サーバーが未設定です。.env の WS_URL / WS_URLS を確認してください。",
+  "connectionFailed": "サーバーへの接続に失敗しました：{reason}",
+  "@connectionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionLost": "サーバーとの接続が切れました：{reason}",
+  "@connectionLost": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureTimeout": "接続がタイムアウトしました。ネットワークとサーバーを確認してください。",
+  "failureInvalidResponse": "サーバーの応答形式が正しくありません。",
+  "failureNetwork": "ネットワーク接続に失敗しました：{reason}",
+  "@failureNetwork": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureSecureConnection": "安全な接続に失敗しました。HTTPS/WSS 証明書と端末の時刻を確認してください。",
+  "failureUnknown": "サーバーから具体的な理由が提供されていません。",
+  "finalizeTimedOut": "サーバーの終了処理がタイムアウトしました。現在の内容はローカルに保存され、未完了の内容は後で同期できます。",
+  "finalizeFailed": "サーバーの終了処理に失敗しました：{reason}",
+  "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "audioCaptureFailed": "音声処理に失敗しました：{reason}",
+  "@audioCaptureFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

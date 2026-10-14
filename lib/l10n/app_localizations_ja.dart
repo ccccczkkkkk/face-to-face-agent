@@ -251,4 +251,69 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get refreshFailed => '更新できませんでした。ローカルの履歴は引き続き利用できます。';
+
+  @override
+  String syncDownloadFailed(String reason) {
+    return '履歴のダウンロードに失敗しました：$reason\nローカルの履歴を引き続き表示します。';
+  }
+
+  @override
+  String syncUploadFailed(String reason) {
+    return '履歴のアップロードに失敗しました：$reason\n内容はローカルに保存されています。後で同期を再試行してください。';
+  }
+
+  @override
+  String localStorageFailed(String reason) {
+    return 'ローカルの保存または読み込みに失敗しました：$reason';
+  }
+
+  @override
+  String get syncAddressMissing =>
+      '同期先が未設定です。.env の SYNC_URL / WS_URL を確認してください。';
+
+  @override
+  String get connectionAddressMissing =>
+      'サーバーが未設定です。.env の WS_URL / WS_URLS を確認してください。';
+
+  @override
+  String connectionFailed(String reason) {
+    return 'サーバーへの接続に失敗しました：$reason';
+  }
+
+  @override
+  String connectionLost(String reason) {
+    return 'サーバーとの接続が切れました：$reason';
+  }
+
+  @override
+  String get failureTimeout => '接続がタイムアウトしました。ネットワークとサーバーを確認してください。';
+
+  @override
+  String get failureInvalidResponse => 'サーバーの応答形式が正しくありません。';
+
+  @override
+  String failureNetwork(String reason) {
+    return 'ネットワーク接続に失敗しました：$reason';
+  }
+
+  @override
+  String get failureSecureConnection =>
+      '安全な接続に失敗しました。HTTPS/WSS 証明書と端末の時刻を確認してください。';
+
+  @override
+  String get failureUnknown => 'サーバーから具体的な理由が提供されていません。';
+
+  @override
+  String get finalizeTimedOut =>
+      'サーバーの終了処理がタイムアウトしました。現在の内容はローカルに保存され、未完了の内容は後で同期できます。';
+
+  @override
+  String finalizeFailed(String reason) {
+    return 'サーバーの終了処理に失敗しました：$reason';
+  }
+
+  @override
+  String audioCaptureFailed(String reason) {
+    return '音声処理に失敗しました：$reason';
+  }
 }

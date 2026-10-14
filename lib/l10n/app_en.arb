@@ -110,5 +110,76 @@
   "settingsLanguage": "App language",
   "darkMode": "Dark mode",
   "featureComingSoon": "Coming soon",
-  "refreshFailed": "Unable to refresh. Your local sessions are still available."
+  "refreshFailed": "Unable to refresh. Your local sessions are still available.",
+  "syncDownloadFailed": "Session download failed: {reason}\nShowing your local sessions.",
+  "@syncDownloadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncUploadFailed": "Session upload failed: {reason}\nYour content is kept locally. Retry sync later.",
+  "@syncUploadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "localStorageFailed": "Local save or read failed: {reason}",
+  "@localStorageFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAddressMissing": "No sync address configured. Check SYNC_URL / WS_URL in .env.",
+  "connectionAddressMissing": "No server address configured. Check WS_URL / WS_URLS in .env.",
+  "connectionFailed": "Server connection failed: {reason}",
+  "@connectionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionLost": "The server connection was interrupted: {reason}",
+  "@connectionLost": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureTimeout": "Connection timed out. Check your network and whether the server is online.",
+  "failureInvalidResponse": "The server returned an invalid response format.",
+  "failureNetwork": "Network connection failed: {reason}",
+  "@failureNetwork": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "failureSecureConnection": "Secure connection failed. Check the HTTPS/WSS certificate and your device clock.",
+  "failureUnknown": "No specific reason was provided by the server.",
+  "finalizeTimedOut": "Server finalization timed out. Current content will be saved locally; unfinished content can be synced later.",
+  "finalizeFailed": "Server finalization failed: {reason}",
+  "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "audioCaptureFailed": "Audio processing failed: {reason}",
+  "@audioCaptureFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

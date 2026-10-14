@@ -15,6 +15,7 @@ import 'app_config.dart';
 import 'audio_native.dart';
 import 'conversation_session.dart';
 import 'l10n/app_localizations.dart';
+import 'operation_feedback.dart';
 import 'session_defaults.dart';
 import 'session_sync_service.dart';
 import 'windows_session_sidebar.dart';
@@ -345,6 +346,10 @@ class _WsTestPageState extends State<WsTestPage> {
         await SessionSyncService.saveSession(widget.session);
       } catch (e) {
         debugPrint('Session autosave failed: $e');
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          _showConnectionError(l10n.localStorageFailed(failureReason(l10n, e)));
+        }
       }
     });
   }
@@ -362,6 +367,10 @@ class _WsTestPageState extends State<WsTestPage> {
       await SessionSyncService.saveSession(widget.session);
     } catch (e) {
       debugPrint('Session save failed: $e');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        _showConnectionError(l10n.localStorageFailed(failureReason(l10n, e)));
+      }
     }
   }
 
@@ -510,9 +519,7 @@ class _WsTestPageState extends State<WsTestPage> {
 
   void _showConnectionError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showBottomMessage(context, message);
   }
 
   void _showMicrophonePermissionPrompt() {
@@ -652,8 +659,7 @@ class _WsTestPageState extends State<WsTestPage> {
   Future<bool> _connect() async {
     final wsUrls = AppConfig.subtitleWsUrls;
     if (wsUrls.isEmpty) {
-      const message =
-          'Connect failed: WS_URL/WS_URLS is missing. Please set it in .env';
+      final message = AppLocalizations.of(context)!.connectionAddressMissing;
       _log(message);
       _showConnectionError(message);
       return false;
@@ -709,7 +715,10 @@ class _WsTestPageState extends State<WsTestPage> {
     }
 
     if (mounted) {
-      _showConnectionError(AppLocalizations.of(context)!.statusReady('Server'));
+      final l10n = AppLocalizations.of(context)!;
+      _showConnectionError(
+        l10n.connectionFailed(failureReason(l10n, lastError)),
+      );
     }
     _log('Connect failed for all WS URLs: $lastError');
     unawaited(_syncAndroidStatusNotification());
@@ -811,6 +820,7 @@ class _WsTestPageState extends State<WsTestPage> {
       }
     } catch (error) {
       _log('Invalid server event: $error');
+      _showConnectionError(failureReason(AppLocalizations.of(context)!, error));
     }
   }
 
@@ -826,6 +836,10 @@ class _WsTestPageState extends State<WsTestPage> {
         if (generation != _connectionGeneration || !identical(_channel, ch)) {
           return;
         }
+        if (_connected && mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          _showConnectionError(l10n.connectionFailed(failureReason(l10n, e)));
+        }
         _socketWritable = false;
         _completeAllFinalizeWaiters();
         _log('ERROR: $e');
@@ -840,6 +854,16 @@ class _WsTestPageState extends State<WsTestPage> {
       onDone: () {
         if (generation != _connectionGeneration || !identical(_channel, ch)) {
           return;
+        }
+        if (_connected && _isPrimaryRecordingOn && mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          final reason = [
+            if (ch.closeCode != null) 'code: ${ch.closeCode}',
+            if (ch.closeReason?.isNotEmpty == true) ch.closeReason!,
+          ].join(' / ');
+          _showConnectionError(
+            l10n.connectionLost(reason.isEmpty ? l10n.failureUnknown : reason),
+          );
         }
         _socketWritable = false;
         _completeAllFinalizeWaiters();
@@ -955,11 +979,18 @@ class _WsTestPageState extends State<WsTestPage> {
     } on TimeoutException {
       if (_isCurrentChannel(channel)) {
         _log('Server finalize timed out');
+        if (mounted) {
+          _showConnectionError(AppLocalizations.of(context)!.finalizeTimedOut);
+        }
       } else {
         _log('Server finalize timed out for stale socket');
       }
     } catch (e) {
       _log('Server finalize failed: $e');
+      if (_isCurrentChannel(channel) && mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        _showConnectionError(l10n.finalizeFailed(failureReason(l10n, e)));
+      }
     } finally {
       _finalizeWaiters.remove(requestId);
     }
@@ -980,8 +1011,7 @@ class _WsTestPageState extends State<WsTestPage> {
   Future<void> _startAndroidBackgroundCapture() async {
     final wsUrls = AppConfig.subtitleWsUrls;
     if (wsUrls.isEmpty) {
-      const message =
-          'Connect failed: WS_URL/WS_URLS is missing. Please set it in .env';
+      final message = AppLocalizations.of(context)!.connectionAddressMissing;
       _log(message);
       _showConnectionError(message);
       return;
@@ -1025,7 +1055,8 @@ class _WsTestPageState extends State<WsTestPage> {
       if (!mounted) return;
       setState(() => _androidBackgroundStarting = false);
       _log('Start Android background recording failed: $error');
-      _showConnectionError(error.toString());
+      final l10n = AppLocalizations.of(context)!;
+      _showConnectionError(l10n.audioCaptureFailed(failureReason(l10n, error)));
     }
   }
 
@@ -1179,9 +1210,6 @@ class _WsTestPageState extends State<WsTestPage> {
       final connected = await _connect();
       if (!mounted) return;
       if (!connected) {
-        _showConnectionError(
-          AppLocalizations.of(context)!.conversationAssistConnectionFailed,
-        );
         return;
       }
     }
@@ -1282,7 +1310,10 @@ class _WsTestPageState extends State<WsTestPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _pendingSummaryRequestId = null);
-      _showConnectionError(AppLocalizations.of(context)!.summaryRequestFailed);
+      final l10n = AppLocalizations.of(context)!;
+      _showConnectionError(
+        '${l10n.summaryRequestFailed}\n${failureReason(l10n, error)}',
+      );
       _log('Summary request failed: $error');
     }
   }
@@ -1335,7 +1366,9 @@ class _WsTestPageState extends State<WsTestPage> {
         obj['request_id'] == _pendingSummaryRequestId &&
         mounted) {
       setState(() => _pendingSummaryRequestId = null);
-      _showConnectionError(AppLocalizations.of(context)!.summaryRequestFailed);
+      _showConnectionError(
+        '${AppLocalizations.of(context)!.summaryRequestFailed}\n$detail',
+      );
       _log('Server summary error: $detail');
       return;
     }
@@ -1736,6 +1769,10 @@ class _WsTestPageState extends State<WsTestPage> {
       await _nativeMicSub?.cancel();
       _nativeMicSub = null;
       _log('Start $_nativeCaptureLogLabel failed: $e');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        _showConnectionError(l10n.audioCaptureFailed(failureReason(l10n, e)));
+      }
     }
   }
 
@@ -1779,6 +1816,10 @@ class _WsTestPageState extends State<WsTestPage> {
       }
     } catch (e) {
       _log('Stop $_nativeCaptureLogLabel failed: $e');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        _showConnectionError(l10n.audioCaptureFailed(failureReason(l10n, e)));
+      }
     }
   }
 

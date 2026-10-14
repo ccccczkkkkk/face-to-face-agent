@@ -10,11 +10,23 @@ import 'conversation_session.dart';
 import 'session_storage.dart';
 import 'session_sync_client.dart';
 
+enum SessionSyncOperation { download, upload, localStorage, configuration }
+
+class SessionSyncFailure {
+  final SessionSyncOperation operation;
+  final Object error;
+
+  const SessionSyncFailure(this.operation, this.error);
+}
+
 class SessionSyncService {
   static SessionSyncClient? _client;
   static String? _deviceId;
   static bool _backgroundPushRunning = false;
   static bool _pushAgainRequested = false;
+  static final _failures = StreamController<SessionSyncFailure>.broadcast();
+
+  static Stream<SessionSyncFailure> get failures => _failures.stream;
 
   static Future<List<ConversationSession>> loadLocalSessions() async {
     return _visibleSorted(await SessionStorage.loadSessions());
@@ -24,6 +36,12 @@ class SessionSyncService {
     final localSessions = await SessionStorage.loadSessions();
     final client = _syncClient;
     if (!client.isEnabled) {
+      _failures.add(
+        SessionSyncFailure(
+          SessionSyncOperation.configuration,
+          StateError('Sync URL is missing'),
+        ),
+      );
       return _visibleSorted(localSessions);
     }
 
@@ -48,6 +66,7 @@ class SessionSyncService {
       return _visibleSorted(await SessionStorage.loadSessions());
     } catch (e) {
       debugPrint('Session sync pull failed: $e');
+      _failures.add(SessionSyncFailure(SessionSyncOperation.download, e));
       unawaited(_pushPendingFromStorage());
       return _visibleSorted(localSessions);
     }
@@ -141,6 +160,11 @@ class SessionSyncService {
             .toList();
         await _pushSessions(pending);
       } while (_pushAgainRequested);
+    } catch (error) {
+      debugPrint('Session background sync failed: $error');
+      _failures.add(
+        SessionSyncFailure(SessionSyncOperation.localStorage, error),
+      );
     } finally {
       _backgroundPushRunning = false;
     }
@@ -159,6 +183,7 @@ class SessionSyncService {
       }
     } catch (e) {
       debugPrint('Session sync push failed: $e');
+      _failures.add(SessionSyncFailure(SessionSyncOperation.upload, e));
       for (final session in sessions) {
         session.markSyncFailed();
         await SessionStorage.saveSession(session);

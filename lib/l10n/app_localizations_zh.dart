@@ -249,4 +249,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get refreshFailed => '刷新失败，本地会话仍然保留。';
+
+  @override
+  String syncDownloadFailed(String reason) {
+    return '下载会话失败：$reason\n仍显示本地记录。';
+  }
+
+  @override
+  String syncUploadFailed(String reason) {
+    return '上传会话失败：$reason\n内容已保留在本地，稍后重试同步。';
+  }
+
+  @override
+  String localStorageFailed(String reason) {
+    return '本地保存或读取失败：$reason';
+  }
+
+  @override
+  String get syncAddressMissing => '未配置同步地址，请检查 .env 中的 SYNC_URL / WS_URL。';
+
+  @override
+  String get connectionAddressMissing =>
+      '未配置服务器地址，请检查 .env 中的 WS_URL / WS_URLS。';
+
+  @override
+  String connectionFailed(String reason) {
+    return '连接服务器失败：$reason';
+  }
+
+  @override
+  String connectionLost(String reason) {
+    return '与服务器的连接已中断：$reason';
+  }
+
+  @override
+  String get failureTimeout => '连接超时，请检查网络或服务器是否在线。';
+
+  @override
+  String get failureInvalidResponse => '服务器返回的内容格式不正确。';
+
+  @override
+  String failureNetwork(String reason) {
+    return '网络连接失败：$reason';
+  }
+
+  @override
+  String get failureSecureConnection => '安全连接失败，请检查 HTTPS/WSS 证书和设备时间。';
+
+  @override
+  String get failureUnknown => '服务器未提供具体原因。';
+
+  @override
+  String get finalizeTimedOut => '等待服务端收尾超时。现有内容会保存到本地，未完成内容可稍后同步。';
+
+  @override
+  String finalizeFailed(String reason) {
+    return '服务端收尾失败：$reason';
+  }
+
+  @override
+  String audioCaptureFailed(String reason) {
+    return '音频处理失败：$reason';
+  }
 }

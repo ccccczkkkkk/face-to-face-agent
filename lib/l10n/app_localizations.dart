@@ -555,6 +555,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'刷新失败，本地会话仍然保留。'**
   String get refreshFailed;
+
+  /// No description provided for @syncDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载会话失败：{reason}\n仍显示本地记录。'**
+  String syncDownloadFailed(String reason);
+
+  /// No description provided for @syncUploadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传会话失败：{reason}\n内容已保留在本地，稍后重试同步。'**
+  String syncUploadFailed(String reason);
+
+  /// No description provided for @localStorageFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地保存或读取失败：{reason}'**
+  String localStorageFailed(String reason);
+
+  /// No description provided for @syncAddressMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置同步地址，请检查 .env 中的 SYNC_URL / WS_URL。'**
+  String get syncAddressMissing;
+
+  /// No description provided for @connectionAddressMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置服务器地址，请检查 .env 中的 WS_URL / WS_URLS。'**
+  String get connectionAddressMissing;
+
+  /// No description provided for @connectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接服务器失败：{reason}'**
+  String connectionFailed(String reason);
+
+  /// No description provided for @connectionLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'与服务器的连接已中断：{reason}'**
+  String connectionLost(String reason);
+
+  /// No description provided for @failureTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时，请检查网络或服务器是否在线。'**
+  String get failureTimeout;
+
+  /// No description provided for @failureInvalidResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器返回的内容格式不正确。'**
+  String get failureInvalidResponse;
+
+  /// No description provided for @failureNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败：{reason}'**
+  String failureNetwork(String reason);
+
+  /// No description provided for @failureSecureConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全连接失败，请检查 HTTPS/WSS 证书和设备时间。'**
+  String get failureSecureConnection;
+
+  /// No description provided for @failureUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器未提供具体原因。'**
+  String get failureUnknown;
+
+  /// No description provided for @finalizeTimedOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待服务端收尾超时。现有内容会保存到本地，未完成内容可稍后同步。'**
+  String get finalizeTimedOut;
+
+  /// No description provided for @finalizeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端收尾失败：{reason}'**
+  String finalizeFailed(String reason);
+
+  /// No description provided for @audioCaptureFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频处理失败：{reason}'**
+  String audioCaptureFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

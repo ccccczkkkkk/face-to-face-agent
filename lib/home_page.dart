@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'conversation_session.dart';
 import 'l10n/app_localizations.dart';
+import 'operation_feedback.dart';
 import 'session_sync_service.dart';
 import 'settings_page.dart';
 import 'ws_test_page.dart';
@@ -20,6 +22,7 @@ class _HomePageState extends State<HomePage> {
   final List<ConversationSession> _sessions = [];
   Future<void>? _refreshFuture;
   bool _refreshing = false;
+  StreamSubscription<SessionSyncFailure>? _syncFailureSubscription;
 
   bool get _isWindowsDesktop => !kIsWeb && Platform.isWindows;
   bool get _isAndroid => !kIsWeb && Platform.isAndroid;
@@ -27,7 +30,25 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _syncFailureSubscription = SessionSyncService.failures.listen((failure) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final l10n = AppLocalizations.of(context)!;
+      final reason = failureReason(l10n, failure.error);
+      final message = switch (failure.operation) {
+        SessionSyncOperation.download => l10n.syncDownloadFailed(reason),
+        SessionSyncOperation.upload => l10n.syncUploadFailed(reason),
+        SessionSyncOperation.localStorage => l10n.localStorageFailed(reason),
+        SessionSyncOperation.configuration => l10n.syncAddressMissing,
+      };
+      showBottomMessage(context, message);
+    });
     _refreshSessions(loadLocalFirst: true);
+  }
+
+  @override
+  void dispose() {
+    _syncFailureSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _refreshSessions({bool loadLocalFirst = false}) {
@@ -50,8 +71,10 @@ class _HomePageState extends State<HomePage> {
     } catch (error) {
       debugPrint('Home refresh failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.refreshFailed)),
+      final l10n = AppLocalizations.of(context)!;
+      showBottomMessage(
+        context,
+        '${l10n.refreshFailed}\n${failureReason(l10n, error)}',
       );
     } finally {
       if (mounted) setState(() => _refreshing = false);

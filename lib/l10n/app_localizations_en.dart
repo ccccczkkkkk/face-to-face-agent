@@ -258,4 +258,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get refreshFailed =>
       'Unable to refresh. Your local sessions are still available.';
+
+  @override
+  String syncDownloadFailed(String reason) {
+    return 'Session download failed: $reason\nShowing your local sessions.';
+  }
+
+  @override
+  String syncUploadFailed(String reason) {
+    return 'Session upload failed: $reason\nYour content is kept locally. Retry sync later.';
+  }
+
+  @override
+  String localStorageFailed(String reason) {
+    return 'Local save or read failed: $reason';
+  }
+
+  @override
+  String get syncAddressMissing =>
+      'No sync address configured. Check SYNC_URL / WS_URL in .env.';
+
+  @override
+  String get connectionAddressMissing =>
+      'No server address configured. Check WS_URL / WS_URLS in .env.';
+
+  @override
+  String connectionFailed(String reason) {
+    return 'Server connection failed: $reason';
+  }
+
+  @override
+  String connectionLost(String reason) {
+    return 'The server connection was interrupted: $reason';
+  }
+
+  @override
+  String get failureTimeout =>
+      'Connection timed out. Check your network and whether the server is online.';
+
+  @override
+  String get failureInvalidResponse =>
+      'The server returned an invalid response format.';
+
+  @override
+  String failureNetwork(String reason) {
+    return 'Network connection failed: $reason';
+  }
+
+  @override
+  String get failureSecureConnection =>
+      'Secure connection failed. Check the HTTPS/WSS certificate and your device clock.';
+
+  @override
+  String get failureUnknown => 'No specific reason was provided by the server.';
+
+  @override
+  String get finalizeTimedOut =>
+      'Server finalization timed out. Current content will be saved locally; unfinished content can be synced later.';
+
+  @override
+  String finalizeFailed(String reason) {
+    return 'Server finalization failed: $reason';
+  }
+
+  @override
+  String audioCaptureFailed(String reason) {
+    return 'Audio processing failed: $reason';
+  }
 }

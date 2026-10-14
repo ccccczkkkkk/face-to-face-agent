@@ -1,8 +1,18 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
 import 'conversation_session.dart';
+
+class SessionSyncException implements Exception {
+  final Object cause;
+
+  const SessionSyncException(this.cause);
+
+  @override
+  String toString() => 'Session sync failed: $cause';
+}
 
 class SessionSyncClient {
   static const Duration requestTimeout = Duration(seconds: 3);
@@ -39,7 +49,7 @@ class SessionSyncClient {
         final response = await _httpClient.get(uri).timeout(requestTimeout);
 
         if (response.statusCode != 200) {
-          throw Exception('Session sync fetch failed: ${response.statusCode}');
+          throw HttpException('HTTP ${response.statusCode}', uri: uri);
         }
 
         final decoded = jsonDecode(response.body);
@@ -47,7 +57,7 @@ class SessionSyncClient {
           {'sessions': final List sessions} => sessions,
           {'data': final List sessions} => sessions,
           final List sessions => sessions,
-          _ => const <dynamic>[],
+          _ => throw const FormatException('Expected a session list'),
         };
 
         return rawSessions
@@ -60,7 +70,7 @@ class SessionSyncClient {
       }
     }
 
-    throw Exception('Session sync fetch failed for all URLs: $lastError');
+    throw SessionSyncException(lastError!);
   }
 
   Future<void> pushSessions({
@@ -88,7 +98,7 @@ class SessionSyncClient {
             .timeout(requestTimeout);
 
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          throw Exception('Session sync push failed: ${response.statusCode}');
+          throw HttpException('HTTP ${response.statusCode}', uri: uri);
         }
         return;
       } catch (e) {
@@ -96,7 +106,7 @@ class SessionSyncClient {
       }
     }
 
-    throw Exception('Session sync push failed for all URLs: $lastError');
+    throw SessionSyncException(lastError!);
   }
 
   Uri _buildUri(String baseUrl, String path, [Map<String, String>? query]) {
