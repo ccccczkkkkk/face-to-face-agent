@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -13,35 +14,109 @@ class SessionStorage {
 
   static Future<void> _queue = Future.value();
 
+  @visibleForTesting
+  static Directory? documentsDirectoryOverride;
+
+  static Future<Directory> get documentsDirectory async =>
+      documentsDirectoryOverride ?? await getApplicationDocumentsDirectory();
+
   static Future<List<ConversationSession>> loadSessions() {
     return _runExclusive(() async {
       final db = await _openDatabase();
       try {
-        final rows = db.select(
-          'SELECT payload_json FROM sessions ORDER BY created_at DESC, updated_at DESC',
-        );
-        final sessions = <ConversationSession>[];
-        for (final row in rows) {
-          final payload = row['payload_json'];
-          if (payload is! String || payload.trim().isEmpty) {
-            continue;
-          }
-          try {
-            final decoded = jsonDecode(payload);
-            if (decoded is Map<String, dynamic>) {
-              sessions.add(ConversationSession.fromJson(decoded));
-            } else if (decoded is Map) {
-              sessions.add(
-                ConversationSession.fromJson(
-                  decoded.map((key, value) => MapEntry(key.toString(), value)),
-                ),
-              );
-            }
-          } catch (_) {
-            // Keep loading other rows if one old payload is malformed.
-          }
+        return _readSessions(db);
+      } finally {
+        db.dispose();
+      }
+    });
+  }
+
+  static List<ConversationSession> _readSessions(Database db) {
+    final rows = db.select(
+      'SELECT payload_json FROM sessions ORDER BY created_at DESC, updated_at DESC',
+    );
+    final sessions = <ConversationSession>[];
+    for (final row in rows) {
+      final payload = row['payload_json'];
+      if (payload is! String || payload.trim().isEmpty) {
+        continue;
+      }
+      try {
+        final decoded = jsonDecode(payload);
+        if (decoded is Map<String, dynamic>) {
+          sessions.add(ConversationSession.fromJson(decoded));
+        } else if (decoded is Map) {
+          sessions.add(
+            ConversationSession.fromJson(
+              decoded.map((key, value) => MapEntry(key.toString(), value)),
+            ),
+          );
         }
-        return sessions;
+      } catch (_) {
+        // Keep loading other rows if one old payload is malformed.
+      }
+    }
+    return sessions;
+  }
+
+  static Future<void> updateSessions(
+    List<ConversationSession> Function(List<ConversationSession>) update,
+  ) {
+    return _runExclusive(() async {
+      final db = await _openDatabase();
+      try {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          final merged = update(_readSessions(db));
+          for (final session in merged) {
+            _upsertSession(db, session);
+          }
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      } finally {
+        db.dispose();
+      }
+    });
+  }
+
+  static Future<void> updateSyncStatus(
+    ConversationSession sent, {
+    required bool succeeded,
+  }) {
+    final id = sent.id;
+    final expected = jsonEncode(sent.toJson());
+    return _runExclusive(() async {
+      final db = await _openDatabase();
+      try {
+        db.execute('BEGIN IMMEDIATE');
+        try {
+          final rows = db.select(
+            'SELECT payload_json FROM sessions WHERE id = ?',
+            [id],
+          );
+          if (rows.isNotEmpty) {
+            final current = ConversationSession.fromJson(
+              jsonDecode(rows.first['payload_json'] as String)
+                  as Map<String, dynamic>,
+            );
+            // A response for an older upload may only acknowledge that snapshot.
+            if (jsonEncode(current.toJson()) == expected) {
+              if (succeeded) {
+                current.markSynced();
+              } else {
+                current.markSyncFailed();
+              }
+              _upsertSession(db, current);
+            }
+          }
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
       } finally {
         db.dispose();
       }
@@ -49,12 +124,15 @@ class SessionStorage {
   }
 
   static Future<void> saveSessions(List<ConversationSession> sessions) {
+    final snapshots = sessions
+        .map((session) => ConversationSession.fromJson(session.toJson()))
+        .toList();
     return _runExclusive(() async {
       final db = await _openDatabase();
       try {
         db.execute('BEGIN IMMEDIATE');
         try {
-          for (final session in sessions) {
+          for (final session in snapshots) {
             _upsertSession(db, session);
           }
           db.execute('COMMIT');
@@ -69,12 +147,13 @@ class SessionStorage {
   }
 
   static Future<void> saveSession(ConversationSession session) {
+    final snapshot = ConversationSession.fromJson(session.toJson());
     return _runExclusive(() async {
       final db = await _openDatabase();
       try {
         db.execute('BEGIN IMMEDIATE');
         try {
-          _upsertSession(db, session);
+          _upsertSession(db, snapshot);
           db.execute('COMMIT');
         } catch (_) {
           db.execute('ROLLBACK');
@@ -288,12 +367,12 @@ class SessionStorage {
   }
 
   static Future<File> _databaseFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await documentsDirectory;
     return File('${dir.path}/$_dbFileName');
   }
 
   static Future<File> _legacyJsonFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await documentsDirectory;
     return File('${dir.path}/$_legacyJsonFileName');
   }
 

@@ -275,6 +275,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get syncConflictRetry =>
+      'The server has newer sessions and did not accept the entire upload. Local content is retained and not marked synced. Refresh to review.';
+
+  @override
   String get syncAddressMissing =>
       'No sync address configured. Check SYNC_URL / WS_URL in .env.';
 

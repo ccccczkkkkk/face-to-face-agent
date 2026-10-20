@@ -8,6 +8,7 @@ import 'session_sync_client.dart';
 
 String failureReason(AppLocalizations l10n, Object? error) {
   if (error is SessionSyncException) error = error.cause;
+  if (error is SessionSyncConflictException) return l10n.syncConflictRetry;
   if (error is TimeoutException) return l10n.failureTimeout;
   if (error is FormatException) return l10n.failureInvalidResponse;
   if (error is SocketException) return l10n.failureNetwork(error.message);

@@ -135,6 +135,7 @@
       }
     }
   },
+  "syncConflictRetry": "The server has newer sessions and did not accept the entire upload. Local content is retained and not marked synced. Refresh to review.",
   "syncAddressMissing": "No sync address configured. Check SYNC_URL / WS_URL in .env.",
   "connectionAddressMissing": "No server address configured. Check WS_URL / WS_URLS in .env.",
   "connectionFailed": "Server connection failed: {reason}",

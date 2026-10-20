@@ -135,6 +135,7 @@
       }
     }
   },
+  "syncConflictRetry": "サーバーに新しい履歴があるため、アップロードの一部が受理されませんでした。ローカルの内容は保持され、同期済みにはしていません。更新して確認してください。",
   "syncAddressMissing": "同期先が未設定です。.env の SYNC_URL / WS_URL を確認してください。",
   "connectionAddressMissing": "サーバーが未設定です。.env の WS_URL / WS_URLS を確認してください。",
   "connectionFailed": "サーバーへの接続に失敗しました：{reason}",

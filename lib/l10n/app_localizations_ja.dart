@@ -268,6 +268,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get syncConflictRetry =>
+      'サーバーに新しい履歴があるため、アップロードの一部が受理されませんでした。ローカルの内容は保持され、同期済みにはしていません。更新して確認してください。';
+
+  @override
   String get syncAddressMissing =>
       '同期先が未設定です。.env の SYNC_URL / WS_URL を確認してください。';
 

@@ -2,6 +2,13 @@ enum SessionMode { subtitle }
 
 enum SessionSyncStatus { synced, pending, failed }
 
+int compareSessionOrder(ConversationSession a, ConversationSession b) {
+  final created = b.createdDate.compareTo(a.createdDate);
+  if (created != 0) return created;
+  final changed = b.changedDate.compareTo(a.changedDate);
+  return changed != 0 ? changed : b.id.compareTo(a.id);
+}
+
 String _nowIso() => DateTime.now().toUtc().toIso8601String();
 
 bool _titleEditedByUserFromJson(Map<String, dynamic> json) {

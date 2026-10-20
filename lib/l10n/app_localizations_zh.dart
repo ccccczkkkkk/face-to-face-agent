@@ -266,6 +266,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get syncConflictRetry =>
+      '服务端有更新的会话版本，本次上传未全部接收。本地内容仍保留且未标记为已同步，请刷新核对。';
+
+  @override
   String get syncAddressMissing => '未配置同步地址，请检查 .env 中的 SYNC_URL / WS_URL。';
 
   @override

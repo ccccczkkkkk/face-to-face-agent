@@ -5,6 +5,15 @@ import 'package:http/http.dart' as http;
 
 import 'conversation_session.dart';
 
+class SessionSyncConflictException implements Exception {
+  final int skipped;
+
+  const SessionSyncConflictException(this.skipped);
+
+  @override
+  String toString() => 'Server skipped $skipped session snapshots';
+}
+
 class SessionSyncException implements Exception {
   final Object cause;
 
@@ -100,7 +109,18 @@ class SessionSyncClient {
         if (response.statusCode < 200 || response.statusCode >= 300) {
           throw HttpException('HTTP ${response.statusCode}', uri: uri);
         }
+        final result = jsonDecode(response.body);
+        if (result is! Map || result['status'] != 'ok') {
+          throw const FormatException('Expected a sync acknowledgement');
+        }
+        final skipped = result['skipped'];
+        if (skipped is num && skipped > 0) {
+          // A batch-level acknowledgement cannot identify which rows won.
+          throw SessionSyncConflictException(skipped.toInt());
+        }
         return;
+      } on SessionSyncConflictException {
+        rethrow;
       } catch (e) {
         lastError = e;
       }

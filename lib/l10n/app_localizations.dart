@@ -574,6 +574,12 @@ abstract class AppLocalizations {
   /// **'本地保存或读取失败：{reason}'**
   String localStorageFailed(String reason);
 
+  /// No description provided for @syncConflictRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端有更新的会话版本，本次上传未全部接收。本地内容仍保留且未标记为已同步，请刷新核对。'**
+  String get syncConflictRetry;
+
   /// No description provided for @syncAddressMissing.
   ///
   /// In zh, this message translates to:

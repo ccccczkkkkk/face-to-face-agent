@@ -123,9 +123,14 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       for (var index = 0; index < _sessions.length; index++) {
         final incoming = incomingById[_sessions[index].id];
-        if (incoming != null) _sessions[index] = incoming;
+        if (incoming != null &&
+            !incoming.changedDate.isBefore(_sessions[index].changedDate)) {
+          _sessions[index] = incoming;
+        }
       }
-      _sessions.insertAll(0, additions);
+      _sessions
+        ..addAll(additions)
+        ..sort(compareSessionOrder);
     });
   }
 

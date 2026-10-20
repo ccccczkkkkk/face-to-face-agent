@@ -135,6 +135,7 @@
       }
     }
   },
+  "syncConflictRetry": "服务端有更新的会话版本，本次上传未全部接收。本地内容仍保留且未标记为已同步，请刷新核对。",
   "syncAddressMissing": "未配置同步地址，请检查 .env 中的 SYNC_URL / WS_URL。",
   "connectionAddressMissing": "未配置服务器地址，请检查 .env 中的 WS_URL / WS_URLS。",
   "connectionFailed": "连接服务器失败：{reason}",

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'app_config.dart';
 import 'conversation_session.dart';
@@ -22,7 +21,7 @@ class SessionSyncFailure {
 class SessionSyncService {
   static SessionSyncClient? _client;
   static String? _deviceId;
-  static bool _backgroundPushRunning = false;
+  static Future<void>? _backgroundPushFuture;
   static bool _pushAgainRequested = false;
   static final _failures = StreamController<SessionSyncFailure>.broadcast();
 
@@ -47,9 +46,8 @@ class SessionSyncService {
 
     try {
       final deviceId = await _getDeviceId();
-      // Always fetch the full server index, then only append ids missing locally.
-      // This avoids hiding old server records when `since` state is stale while
-      // still protecting existing local records from remote overwrite/delete.
+      // HTTP runs outside the local write queue. Merge against the latest
+      // SQLite rows in one transaction after the response arrives.
       final remoteSessions = await client.fetchSessions(
         since: null,
         deviceId: deviceId,
@@ -59,8 +57,9 @@ class SessionSyncService {
         session.markSynced();
       }
 
-      final merged = _mergeSessions(localSessions, remoteSessions);
-      await SessionStorage.saveSessions(merged);
+      await SessionStorage.updateSessions(
+        (latest) => _mergeSessions(latest, remoteSessions),
+      );
       unawaited(_pushPendingFromStorage());
 
       return _visibleSorted(await SessionStorage.loadSessions());
@@ -68,7 +67,7 @@ class SessionSyncService {
       debugPrint('Session sync pull failed: $e');
       _failures.add(SessionSyncFailure(SessionSyncOperation.download, e));
       unawaited(_pushPendingFromStorage());
-      return _visibleSorted(localSessions);
+      return loadLocalSessions();
     }
   }
 
@@ -144,13 +143,16 @@ class SessionSyncService {
     return _client = SessionSyncClient(baseUrls: baseUrls);
   }
 
-  static Future<void> _pushPendingFromStorage() async {
-    if (_backgroundPushRunning) {
+  static Future<void> _pushPendingFromStorage() {
+    final running = _backgroundPushFuture;
+    if (running != null) {
       _pushAgainRequested = true;
-      return;
+      return running;
     }
+    return _backgroundPushFuture = _runPushLoop();
+  }
 
-    _backgroundPushRunning = true;
+  static Future<void> _runPushLoop() async {
     try {
       do {
         _pushAgainRequested = false;
@@ -166,7 +168,7 @@ class SessionSyncService {
         SessionSyncFailure(SessionSyncOperation.localStorage, error),
       );
     } finally {
-      _backgroundPushRunning = false;
+      _backgroundPushFuture = null;
     }
   }
 
@@ -178,15 +180,13 @@ class SessionSyncService {
       final deviceId = await _getDeviceId();
       await client.pushSessions(sessions: sessions, deviceId: deviceId);
       for (final session in sessions) {
-        session.markSynced();
-        await SessionStorage.saveSession(session);
+        await SessionStorage.updateSyncStatus(session, succeeded: true);
       }
     } catch (e) {
       debugPrint('Session sync push failed: $e');
       _failures.add(SessionSyncFailure(SessionSyncOperation.upload, e));
       for (final session in sessions) {
-        session.markSyncFailed();
-        await SessionStorage.saveSession(session);
+        await SessionStorage.updateSyncStatus(session, succeeded: false);
       }
     }
   }
@@ -211,6 +211,7 @@ class SessionSyncService {
         byId[remote.id] = remote;
         continue;
       }
+      if (local.isDeleted || remote.isDeleted) continue;
 
       final localWasPending = _needsPush(local);
       final useRemoteTitle = _shouldUseRemoteTitle(local, remote);
@@ -265,11 +266,7 @@ class SessionSyncService {
     Iterable<ConversationSession> sessions,
   ) {
     final sorted = sessions.toList();
-    sorted.sort((a, b) {
-      final createdCompare = b.createdDate.compareTo(a.createdDate);
-      if (createdCompare != 0) return createdCompare;
-      return b.changedDate.compareTo(a.changedDate);
-    });
+    sorted.sort(compareSessionOrder);
     return sorted;
   }
 
@@ -343,7 +340,7 @@ class SessionSyncService {
   }
 
   static Future<File> _deviceIdFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await SessionStorage.documentsDirectory;
     return File('${dir.path}/sync_device_id.txt');
   }
 }
