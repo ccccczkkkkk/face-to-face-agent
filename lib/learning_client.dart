@@ -1,0 +1,130 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'app_config.dart';
+import 'learning_models.dart';
+
+class LearningClient {
+  LearningClient({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  Future<LearningLookupSnapshot> lookup({
+    required String requestId,
+    required String sessionId,
+    required String segmentId,
+    required String side,
+    required String selectedText,
+    required String normalizedText,
+    required String sentenceText,
+    required String nearbyContext,
+    required int start,
+    required int end,
+    required int tokenCount,
+    required String sourceLanguage,
+    required String explanationLanguage,
+  }) async {
+    final body = {
+      'request_id': requestId,
+      'session_id': sessionId,
+      'segment_id': segmentId,
+      'side': side,
+      'selected_text': selectedText,
+      'normalized_text': normalizedText,
+      'sentence_text': sentenceText,
+      'nearby_context': nearbyContext,
+      'start': start,
+      'end': end,
+      'token_count': tokenCount,
+      'source_language': sourceLanguage,
+      'explanation_language': explanationLanguage,
+    };
+    final json = await _request('POST', '/lookup', body: body);
+    json.addAll({
+      'segment_id': segmentId,
+      'side': side,
+      'selected_text': selectedText,
+      'sentence_text': sentenceText,
+      'start': start,
+      'end': end,
+      'source_language': sourceLanguage,
+      'explanation_language': explanationLanguage,
+    });
+    return LearningLookupSnapshot.fromJson(json);
+  }
+
+  Future<LearningFollowup> followup({
+    required String lookupId,
+    required String promptType,
+    String promptText = '',
+  }) async {
+    final json = await _request(
+      'POST',
+      '/lookups/$lookupId/followups',
+      body: {'prompt_type': promptType, 'prompt_text': promptText},
+    );
+    return LearningFollowup.fromJson(json);
+  }
+
+  Future<
+    ({List<LearningSegment> segments, List<LearningLookupSnapshot> lookups})
+  >
+  getSession(String sessionId) async {
+    final json = await _request('GET', '/sessions/$sessionId');
+    final segments = (json['segments'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) => LearningSegment.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+    final lookups = (json['lookups'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) =>
+              LearningLookupSnapshot.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+    return (segments: segments, lookups: lookups);
+  }
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    Object? lastError;
+    for (final baseUrl in AppConfig.learningUrls) {
+      try {
+        final uri = Uri.parse('$baseUrl$path');
+        final response = method == 'GET'
+            ? await _client.get(uri).timeout(const Duration(seconds: 12))
+            : await _client
+                  .post(
+                    uri,
+                    headers: const {'content-type': 'application/json'},
+                    body: jsonEncode(body),
+                  )
+                  .timeout(const Duration(seconds: 90));
+        final decoded = jsonDecode(response.body);
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          final detail = decoded is Map ? decoded['detail'] : response.body;
+          throw StateError('HTTP ${response.statusCode}: $detail');
+        }
+        if (decoded is! Map) {
+          throw const FormatException('Learning API returned invalid JSON');
+        }
+        return Map<String, dynamic>.from(decoded);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw StateError(
+      AppConfig.learningUrls.isEmpty
+          ? 'Learning API URL is not configured'
+          : 'Learning API request failed: $lastError',
+    );
+  }
+
+  void close() => _client.close();
+}

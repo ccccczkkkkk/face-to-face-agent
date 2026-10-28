@@ -33,6 +33,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionModeSubtitle => '字幕模式';
 
   @override
+  String get sessionModeLearning => '学习模式';
+
+  @override
+  String get createModeTitle => '选择模式';
+
+  @override
+  String get createSubtitleDescription => '实时转写、翻译、总结与对话辅助。';
+
+  @override
+  String get createLearningDescription => '实时字幕、连续选词、词典查询并保存语境解释。';
+
+  @override
   String sessionDeleteConfirm(Object title) {
     return '确定要删除“$title”吗？';
   }
@@ -309,6 +321,56 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String finalizeFailed(String reason) {
     return '服务端收尾失败：$reason';
+  }
+
+  @override
+  String get learningDetailsTitle => '词句详情';
+
+  @override
+  String get learningExplanationLanguage => '解释语言';
+
+  @override
+  String get learningSelectHint => '选择一个词或连续词组以查看解释。';
+
+  @override
+  String get learningMeaning => '含义';
+
+  @override
+  String get learningReading => '读音';
+
+  @override
+  String get learningTranslation => '翻译';
+
+  @override
+  String get learningPartOfSpeech => '词性';
+
+  @override
+  String get learningBreakdown => '词句拆解';
+
+  @override
+  String get learningUsageHint => '用法提示';
+
+  @override
+  String get learningAskMore => '补充解释';
+
+  @override
+  String get learningCommonUsage => '当前词句的常见用法';
+
+  @override
+  String get learningEverydayAlternatives => '更常见的日常同义表达';
+
+  @override
+  String get learningContextGrammar => '当前语境与语法说明';
+
+  @override
+  String get learningCustomQuestion => '针对这个词句继续提问';
+
+  @override
+  String get actionSend => '发送';
+
+  @override
+  String learningLookupFailed(String reason) {
+    return '查询失败：$reason';
   }
 
   @override

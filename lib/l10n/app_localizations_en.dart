@@ -34,6 +34,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionModeSubtitle => 'Subtitle Mode';
 
   @override
+  String get sessionModeLearning => 'Learning Mode';
+
+  @override
+  String get createModeTitle => 'Choose a mode';
+
+  @override
+  String get createSubtitleDescription =>
+      'Live transcription, translation, summaries, and conversation assistance.';
+
+  @override
+  String get createLearningDescription =>
+      'Live subtitles with selectable words, dictionary lookup, and saved explanations.';
+
+  @override
   String sessionDeleteConfirm(Object title) {
     return 'Delete \"$title\"?';
   }
@@ -323,6 +337,57 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String finalizeFailed(String reason) {
     return 'Server finalization failed: $reason';
+  }
+
+  @override
+  String get learningDetailsTitle => 'Word and Phrase Details';
+
+  @override
+  String get learningExplanationLanguage => 'Explanation language';
+
+  @override
+  String get learningSelectHint =>
+      'Select a word or a continuous phrase to view its explanation.';
+
+  @override
+  String get learningMeaning => 'Meaning';
+
+  @override
+  String get learningReading => 'Reading';
+
+  @override
+  String get learningTranslation => 'Translation';
+
+  @override
+  String get learningPartOfSpeech => 'Part of speech';
+
+  @override
+  String get learningBreakdown => 'Breakdown';
+
+  @override
+  String get learningUsageHint => 'Usage';
+
+  @override
+  String get learningAskMore => 'Ask for more detail';
+
+  @override
+  String get learningCommonUsage => 'Common usage';
+
+  @override
+  String get learningEverydayAlternatives => 'Everyday alternatives';
+
+  @override
+  String get learningContextGrammar => 'Context and grammar';
+
+  @override
+  String get learningCustomQuestion => 'Ask a question about this expression';
+
+  @override
+  String get actionSend => 'Send';
+
+  @override
+  String learningLookupFailed(String reason) {
+    return 'Lookup failed: $reason';
   }
 
   @override

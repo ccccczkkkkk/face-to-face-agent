@@ -148,6 +148,30 @@ abstract class AppLocalizations {
   /// **'字幕模式'**
   String get sessionModeSubtitle;
 
+  /// No description provided for @sessionModeLearning.
+  ///
+  /// In zh, this message translates to:
+  /// **'学习模式'**
+  String get sessionModeLearning;
+
+  /// No description provided for @createModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择模式'**
+  String get createModeTitle;
+
+  /// No description provided for @createSubtitleDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时转写、翻译、总结与对话辅助。'**
+  String get createSubtitleDescription;
+
+  /// No description provided for @createLearningDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时字幕、连续选词、词典查询并保存语境解释。'**
+  String get createLearningDescription;
+
   /// No description provided for @sessionDeleteConfirm.
   ///
   /// In zh, this message translates to:
@@ -645,6 +669,102 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'服务端收尾失败：{reason}'**
   String finalizeFailed(String reason);
+
+  /// No description provided for @learningDetailsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'词句详情'**
+  String get learningDetailsTitle;
+
+  /// No description provided for @learningExplanationLanguage.
+  ///
+  /// In zh, this message translates to:
+  /// **'解释语言'**
+  String get learningExplanationLanguage;
+
+  /// No description provided for @learningSelectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一个词或连续词组以查看解释。'**
+  String get learningSelectHint;
+
+  /// No description provided for @learningMeaning.
+  ///
+  /// In zh, this message translates to:
+  /// **'含义'**
+  String get learningMeaning;
+
+  /// No description provided for @learningReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'读音'**
+  String get learningReading;
+
+  /// No description provided for @learningTranslation.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get learningTranslation;
+
+  /// No description provided for @learningPartOfSpeech.
+  ///
+  /// In zh, this message translates to:
+  /// **'词性'**
+  String get learningPartOfSpeech;
+
+  /// No description provided for @learningBreakdown.
+  ///
+  /// In zh, this message translates to:
+  /// **'词句拆解'**
+  String get learningBreakdown;
+
+  /// No description provided for @learningUsageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用法提示'**
+  String get learningUsageHint;
+
+  /// No description provided for @learningAskMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'补充解释'**
+  String get learningAskMore;
+
+  /// No description provided for @learningCommonUsage.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前词句的常见用法'**
+  String get learningCommonUsage;
+
+  /// No description provided for @learningEverydayAlternatives.
+  ///
+  /// In zh, this message translates to:
+  /// **'更常见的日常同义表达'**
+  String get learningEverydayAlternatives;
+
+  /// No description provided for @learningContextGrammar.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前语境与语法说明'**
+  String get learningContextGrammar;
+
+  /// No description provided for @learningCustomQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'针对这个词句继续提问'**
+  String get learningCustomQuestion;
+
+  /// No description provided for @actionSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get actionSend;
+
+  /// No description provided for @learningLookupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询失败：{reason}'**
+  String learningLookupFailed(String reason);
 
   /// No description provided for @audioCaptureFailed.
   ///

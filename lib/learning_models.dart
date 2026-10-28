@@ -1,0 +1,262 @@
+class LearningToken {
+  final String surface;
+  final int start;
+  final int end;
+  final String lemma;
+  final String normalized;
+  final String reading;
+  final String partOfSpeech;
+  final bool selectable;
+
+  const LearningToken({
+    required this.surface,
+    required this.start,
+    required this.end,
+    this.lemma = '',
+    this.normalized = '',
+    this.reading = '',
+    this.partOfSpeech = '',
+    this.selectable = true,
+  });
+
+  factory LearningToken.fromJson(Map<String, dynamic> json) {
+    return LearningToken(
+      surface: (json['surface'] ?? '').toString(),
+      start: (json['start'] as num?)?.toInt() ?? 0,
+      end: (json['end'] as num?)?.toInt() ?? 0,
+      lemma: (json['lemma'] ?? '').toString(),
+      normalized: (json['normalized'] ?? '').toString(),
+      reading: (json['reading'] ?? '').toString(),
+      partOfSpeech: (json['part_of_speech'] ?? '').toString(),
+      selectable: json['selectable'] != false,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'surface': surface,
+    'start': start,
+    'end': end,
+    'lemma': lemma,
+    'normalized': normalized,
+    'reading': reading,
+    'part_of_speech': partOfSpeech,
+    'selectable': selectable,
+  };
+}
+
+class LearningSegment {
+  final String segmentId;
+  String sourceText;
+  String translationText;
+  String sourceLanguage;
+  String translationLanguage;
+  List<LearningToken> sourceTokens;
+  List<LearningToken> translationTokens;
+
+  LearningSegment({
+    required this.segmentId,
+    this.sourceText = '',
+    this.translationText = '',
+    this.sourceLanguage = 'auto',
+    this.translationLanguage = 'zh-Hans',
+    List<LearningToken>? sourceTokens,
+    List<LearningToken>? translationTokens,
+  }) : sourceTokens = sourceTokens ?? [],
+       translationTokens = translationTokens ?? [];
+
+  factory LearningSegment.fromJson(Map<String, dynamic> json) {
+    return LearningSegment(
+      segmentId: (json['segment_id'] ?? json['segmentId'] ?? '').toString(),
+      sourceText: (json['source_text'] ?? json['sourceText'] ?? '').toString(),
+      translationText:
+          (json['translation_text'] ?? json['translationText'] ?? '')
+              .toString(),
+      sourceLanguage:
+          (json['source_language'] ?? json['sourceLanguage'] ?? 'auto')
+              .toString(),
+      translationLanguage:
+          (json['translation_language'] ??
+                  json['translationLanguage'] ??
+                  'zh-Hans')
+              .toString(),
+      sourceTokens: _tokens(json['source_tokens'] ?? json['sourceTokens']),
+      translationTokens: _tokens(
+        json['translation_tokens'] ?? json['translationTokens'],
+      ),
+    );
+  }
+
+  static List<LearningToken> _tokens(dynamic value) {
+    if (value is! List) return [];
+    return value
+        .whereType<Map>()
+        .map((item) => LearningToken.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  Map<String, dynamic> toJson() => {
+    'segment_id': segmentId,
+    'source_text': sourceText,
+    'translation_text': translationText,
+    'source_language': sourceLanguage,
+    'translation_language': translationLanguage,
+    'source_tokens': sourceTokens.map((item) => item.toJson()).toList(),
+    'translation_tokens': translationTokens
+        .map((item) => item.toJson())
+        .toList(),
+  };
+}
+
+class LearningFollowup {
+  final String followupId;
+  final String promptType;
+  final String promptText;
+  final Map<String, dynamic> result;
+  final String createdAt;
+
+  const LearningFollowup({
+    required this.followupId,
+    required this.promptType,
+    this.promptText = '',
+    this.result = const {},
+    this.createdAt = '',
+  });
+
+  factory LearningFollowup.fromJson(Map<String, dynamic> json) {
+    return LearningFollowup(
+      followupId: (json['followup_id'] ?? '').toString(),
+      promptType: (json['prompt_type'] ?? '').toString(),
+      promptText: (json['prompt_text'] ?? '').toString(),
+      result: _stringMap(json['result']),
+      createdAt: (json['created_at'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'followup_id': followupId,
+    'prompt_type': promptType,
+    'prompt_text': promptText,
+    'result': result,
+    'created_at': createdAt,
+  };
+}
+
+class LearningLookupSnapshot {
+  final String lookupId;
+  final String entryId;
+  final String occurrenceId;
+  final String segmentId;
+  final String side;
+  final String selectedText;
+  final String sentenceText;
+  final int start;
+  final int end;
+  final String sourceLanguage;
+  final String explanationLanguage;
+  final String source;
+  final Map<String, dynamic> result;
+  final List<LearningFollowup> followups;
+
+  const LearningLookupSnapshot({
+    required this.lookupId,
+    this.entryId = '',
+    this.occurrenceId = '',
+    required this.segmentId,
+    required this.side,
+    required this.selectedText,
+    required this.sentenceText,
+    required this.start,
+    required this.end,
+    required this.sourceLanguage,
+    required this.explanationLanguage,
+    required this.source,
+    required this.result,
+    this.followups = const [],
+  });
+
+  factory LearningLookupSnapshot.fromJson(Map<String, dynamic> json) {
+    final rawFollowups = json['followups'];
+    return LearningLookupSnapshot(
+      lookupId: (json['lookup_id'] ?? '').toString(),
+      entryId: (json['entry_id'] ?? '').toString(),
+      occurrenceId: (json['occurrence_id'] ?? '').toString(),
+      segmentId: (json['segment_id'] ?? '').toString(),
+      side: (json['side'] ?? 'source').toString(),
+      selectedText: (json['selected_text'] ?? '').toString(),
+      sentenceText: (json['sentence_text'] ?? '').toString(),
+      start: (json['start'] as num?)?.toInt() ?? 0,
+      end: (json['end'] as num?)?.toInt() ?? 0,
+      sourceLanguage: (json['source_language'] ?? 'auto').toString(),
+      explanationLanguage: (json['explanation_language'] ?? 'en').toString(),
+      source: (json['source'] ?? 'ai').toString(),
+      result: _stringMap(json['result']),
+      followups: rawFollowups is List
+          ? rawFollowups
+                .whereType<Map>()
+                .map(
+                  (item) => LearningFollowup.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
+          : const [],
+    );
+  }
+
+  LearningLookupSnapshot withFollowup(LearningFollowup followup) {
+    final updated = [...followups];
+    final index = updated.indexWhere(
+      (item) => item.followupId == followup.followupId,
+    );
+    if (index >= 0) {
+      updated[index] = followup;
+    } else {
+      updated.add(followup);
+    }
+    return copyWith(followups: updated);
+  }
+
+  LearningLookupSnapshot copyWith({
+    String? explanationLanguage,
+    Map<String, dynamic>? result,
+    List<LearningFollowup>? followups,
+  }) {
+    return LearningLookupSnapshot(
+      lookupId: lookupId,
+      entryId: entryId,
+      occurrenceId: occurrenceId,
+      segmentId: segmentId,
+      side: side,
+      selectedText: selectedText,
+      sentenceText: sentenceText,
+      start: start,
+      end: end,
+      sourceLanguage: sourceLanguage,
+      explanationLanguage: explanationLanguage ?? this.explanationLanguage,
+      source: source,
+      result: result ?? this.result,
+      followups: followups ?? this.followups,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'lookup_id': lookupId,
+    'entry_id': entryId,
+    'occurrence_id': occurrenceId,
+    'segment_id': segmentId,
+    'side': side,
+    'selected_text': selectedText,
+    'sentence_text': sentenceText,
+    'start': start,
+    'end': end,
+    'source_language': sourceLanguage,
+    'explanation_language': explanationLanguage,
+    'source': source,
+    'result': result,
+    'followups': followups.map((item) => item.toJson()).toList(),
+  };
+}
+
+Map<String, dynamic> _stringMap(dynamic value) {
+  return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+}

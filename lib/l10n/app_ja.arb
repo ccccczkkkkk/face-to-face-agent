@@ -8,6 +8,10 @@
   "sessionEditDialogTitle": "会話を編集",
   "sessionDeleteDialogTitle": "会話を削除",
   "sessionModeSubtitle": "字幕モード",
+  "sessionModeLearning": "学習モード",
+  "createModeTitle": "モードを選択",
+  "createSubtitleDescription": "リアルタイム文字起こし、翻訳、要約、会話支援を利用します。",
+  "createLearningDescription": "字幕から単語や連続した語句を選び、辞書検索と説明を保存します。",
   "sessionDeleteConfirm": "「{title}」を削除しますか？",
   "@sessionDeleteConfirm": {
     "placeholders": {
@@ -169,6 +173,29 @@
   "finalizeTimedOut": "サーバーの終了処理がタイムアウトしました。現在の内容はローカルに保存され、未完了の内容は後で同期できます。",
   "finalizeFailed": "サーバーの終了処理に失敗しました：{reason}",
   "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "learningDetailsTitle": "単語・フレーズの詳細",
+  "learningExplanationLanguage": "説明の言語",
+  "learningSelectHint": "単語または連続したフレーズを選択すると説明が表示されます。",
+  "learningMeaning": "意味",
+  "learningReading": "読み方",
+  "learningTranslation": "翻訳",
+  "learningPartOfSpeech": "品詞",
+  "learningBreakdown": "構成",
+  "learningUsageHint": "使い方",
+  "learningAskMore": "追加説明",
+  "learningCommonUsage": "よくある使い方",
+  "learningEverydayAlternatives": "日常でよく使う類義表現",
+  "learningContextGrammar": "文脈と文法の説明",
+  "learningCustomQuestion": "この表現について質問する",
+  "actionSend": "送信",
+  "learningLookupFailed": "検索に失敗しました：{reason}",
+  "@learningLookupFailed": {
     "placeholders": {
       "reason": {
         "type": "String"

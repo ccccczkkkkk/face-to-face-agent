@@ -40,6 +40,10 @@ class AppConfig {
     return wsUrls.map(_subtitleWsUrl).where((url) => url.isNotEmpty).toList();
   }
 
+  static List<String> get learningUrls {
+    return syncUrls.map((url) => '$url/learning').toList();
+  }
+
   static String _syncUrlFromWsUrl(String rawWsUrl) {
     final uri = Uri.tryParse(rawWsUrl);
     if (uri == null || uri.host.isEmpty) return '';

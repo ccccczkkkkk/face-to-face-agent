@@ -14,6 +14,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'app_config.dart';
 import 'audio_native.dart';
 import 'conversation_session.dart';
+import 'learning_models.dart';
+import 'learning_workspace.dart';
 import 'l10n/app_localizations.dart';
 import 'operation_feedback.dart';
 import 'session_defaults.dart';
@@ -65,6 +67,8 @@ class _WsTestPageState extends State<WsTestPage> {
   final List<String> _zhHistory = [];
   final List<SummaryEntry> _summaryHistory = [];
   final List<ConversationAssistTurn> _assistHistory = [];
+  final List<LearningSegment> _learningSegments = [];
+  final List<LearningLookupSnapshot> _learningLookups = [];
   final Map<String, int> _segmentIndexById = {};
   final Map<String, int> _summaryIndexById = {};
   final Set<String> _pendingAssistRequestIds = {};
@@ -135,6 +139,14 @@ class _WsTestPageState extends State<WsTestPage> {
     _summaryHistory.addAll(widget.session.summaryHistory);
     _summaryEndIndex = widget.session.summaryEndIndex;
     _assistHistory.addAll(widget.session.assistHistory);
+    _learningSegments.addAll(widget.session.learningSegments);
+    _learningLookups.addAll(widget.session.learningLookups);
+    for (int i = 0; i < _learningSegments.length; i++) {
+      final id = _learningSegments[i].segmentId.trim();
+      if (id.isNotEmpty && i < _jaHistory.length) {
+        _segmentIndexById[id] = i;
+      }
+    }
     for (int i = 0; i < _summaryHistory.length; i++) {
       final id = _summaryHistory[i].id.trim();
       if (id.isNotEmpty) {
@@ -174,6 +186,8 @@ class _WsTestPageState extends State<WsTestPage> {
     widget.session.summaryHistory = List.of(_summaryHistory);
     widget.session.summaryEndIndex = _summaryEndIndex;
     widget.session.assistHistory = List.of(_assistHistory);
+    widget.session.learningSegments = List.of(_learningSegments);
+    widget.session.learningLookups = List.of(_learningLookups);
     widget.session.transcriptionLanguage = _transcriptionLanguage;
     widget.session.translationLanguage = _translationLanguage;
     widget.session.summaryLanguage = _summaryLanguage;
@@ -226,6 +240,79 @@ class _WsTestPageState extends State<WsTestPage> {
 
     _zhHistory[targetIndex] = translation;
     return true;
+  }
+
+  void _upsertLearningSource(Map<String, dynamic> event) {
+    if (widget.session.mode != SessionMode.learning) return;
+    final segmentId = (event['segment_id'] ?? '').toString().trim();
+    final transcript = (event['transcript'] ?? '').toString();
+    if (segmentId.isEmpty || transcript.isEmpty) return;
+    final incoming = LearningSegment.fromJson({
+      'segment_id': segmentId,
+      'source_text': transcript,
+      'source_language': _transcriptionLanguage,
+      'translation_language': _translationLanguage,
+      'source_tokens': event['tokens'] ?? const [],
+    });
+    final index = _learningSegments.indexWhere(
+      (item) => item.segmentId == segmentId,
+    );
+    if (index < 0) {
+      _learningSegments.add(incoming);
+      return;
+    }
+    final current = _learningSegments[index];
+    current.sourceText = incoming.sourceText;
+    current.sourceLanguage = incoming.sourceLanguage;
+    current.translationLanguage = incoming.translationLanguage;
+    current.sourceTokens = incoming.sourceTokens;
+  }
+
+  void _upsertLearningTranslation(Map<String, dynamic> event) {
+    if (widget.session.mode != SessionMode.learning) return;
+    final segmentId = (event['segment_id'] ?? '').toString().trim();
+    final translation = (event['translation'] ?? event['zh_translation'] ?? '')
+        .toString();
+    if (segmentId.isEmpty || translation.isEmpty) return;
+    final index = _learningSegments.indexWhere(
+      (item) => item.segmentId == segmentId,
+    );
+    final incoming = LearningSegment.fromJson({
+      'segment_id': segmentId,
+      'translation_text': translation,
+      'source_language': _transcriptionLanguage,
+      'translation_language': _translationLanguage,
+      'translation_tokens': event['tokens'] ?? const [],
+    });
+    if (index < 0) {
+      _learningSegments.add(incoming);
+      return;
+    }
+    final current = _learningSegments[index];
+    current.translationText = incoming.translationText;
+    current.translationLanguage = incoming.translationLanguage;
+    current.translationTokens = incoming.translationTokens;
+  }
+
+  void _syncLegacyHistoryFromLearning() {
+    for (final segment in _learningSegments) {
+      final segmentId = segment.segmentId.trim();
+      if (segmentId.isEmpty) continue;
+      final existingIndex = _segmentIndexById[segmentId];
+      if (existingIndex != null && existingIndex < _jaHistory.length) {
+        _jaHistory[existingIndex] = segment.sourceText;
+        while (_zhHistory.length <= existingIndex) {
+          _zhHistory.add('');
+        }
+        if (segment.translationText.isNotEmpty) {
+          _zhHistory[existingIndex] = segment.translationText;
+        }
+        continue;
+      }
+      _jaHistory.add(segment.sourceText);
+      _zhHistory.add(segment.translationText);
+      _segmentIndexById[segmentId] = _jaHistory.length - 1;
+    }
   }
 
   List<String> get _summaryItems {
@@ -400,8 +487,9 @@ class _WsTestPageState extends State<WsTestPage> {
   bool get _usesSystemAudio =>
       _windowsRecordingMode == WindowsRecordingMode.systemLoopback;
 
-  String get _sessionModeLabel =>
-      AppLocalizations.of(context)!.sessionModeSubtitle;
+  String get _sessionModeLabel => widget.session.mode == SessionMode.learning
+      ? AppLocalizations.of(context)!.sessionModeLearning
+      : AppLocalizations.of(context)!.sessionModeSubtitle;
 
   String get _windowsRecordingModeLabel {
     final l10n = AppLocalizations.of(context)!;
@@ -776,6 +864,7 @@ class _WsTestPageState extends State<WsTestPage> {
               transcript: finalLine,
               segmentId: segmentId,
             );
+            _upsertLearningSource(obj);
             _scheduleSessionPersist();
           }
           _jaCurrentLine = '';
@@ -791,9 +880,15 @@ class _WsTestPageState extends State<WsTestPage> {
           final segmentId = (obj['segment_id'] ?? '').toString();
           final translation =
               (obj['translation'] ?? obj['zh_translation'] ?? '').toString();
-          if (translation.isNotEmpty &&
-              _applyTranslationToSegment(translation, segmentId: segmentId)) {
-            _scheduleSessionPersist();
+          if (translation.isNotEmpty) {
+            final legacyUpdated = _applyTranslationToSegment(
+              translation,
+              segmentId: segmentId,
+            );
+            _upsertLearningTranslation(obj);
+            if (legacyUpdated || widget.session.mode == SessionMode.learning) {
+              _scheduleSessionPersist();
+            }
           }
         } else if (type == 'conversation_assist_result') {
           final result = ConversationAssistTurn.fromJson(obj);
@@ -1826,7 +1921,9 @@ class _WsTestPageState extends State<WsTestPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final body = _isWindowsDesktop
+    final body = widget.session.mode == SessionMode.learning
+        ? _buildLearningBody()
+        : _isWindowsDesktop
         ? _buildWindowsSidebarBody()
         : _buildDefaultBody();
 
@@ -1860,6 +1957,34 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Widget _buildDefaultBody() => _buildAndroidSubtitleBody();
+
+  Widget _buildLearningBody() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: LearningWorkspace(
+        sessionId: widget.session.id,
+        segments: _learningSegments,
+        lookups: _learningLookups,
+        currentLine: _jaCurrentLine,
+        transcriptionLanguage: _transcriptionLanguage,
+        translationLanguage: _translationLanguage,
+        onTranscriptionLanguageChanged: _setTranscriptionLanguage,
+        onTranslationLanguageChanged: _setTranslationLanguage,
+        onDataChanged: () {
+          _syncLegacyHistoryFromLearning();
+          _scheduleSessionPersist();
+        },
+        onError: (error) {
+          if (!mounted) return;
+          _showConnectionError(
+            AppLocalizations.of(context)!.learningLookupFailed(
+              failureReason(AppLocalizations.of(context)!, error),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildAndroidSubtitleBody() {
     return Column(

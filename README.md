@@ -29,6 +29,13 @@ Designed for following videos or lessons in a narrow Windows sidebar.
 - Local SQLite session storage and background server sync
 - Retired conversation histories remain accessible through the subtitle page
 
+#### Learning Mode
+
+- Reuses live audio transcription and translation without summary/background-assistant tasks
+- Displays Japanese and Chinese as selectable token blocks with continuous phrase selection
+- Opens an expandable Windows detail panel or Android draggable sheet for contextual lookup
+- Saves dictionary/AI explanations, three fixed follow-ups, and custom questions for later study
+
 ### Platform Notes
 
 - Windows is the primary target right now.
@@ -90,6 +97,8 @@ Output defaults to `dist/face_agent-v<version>-build<number>-<commit>[-dirty]-<t
 - `lib/ws_test_page.dart`: session page, WebSocket flow, recording control
 - `lib/windows_session_sidebar.dart`: Windows sidebar layout
 - `lib/conversation_session.dart`: session and summary models
+- `lib/learning_workspace.dart`: token selection and learning detail UI
+- `lib/learning_client.dart`: learning lookup and follow-up API client
 - `lib/session_storage.dart`: local persistence
 - `windows/runner/native_audio_plugin.cpp`: Windows native audio capture
 - `android/app/src/main/kotlin/com/wanderoel/face_agent/MainActivity.kt`: Android native audio entry
@@ -118,6 +127,13 @@ Face Agent 是一个用于语言学习辅助的 Flutter 客户端。它可以采
 - 采集音频会本地保存为 WAV 文件
 - SQLite 本地会话保存和后台服务端同步
 - 旧对话模式历史保留，通过字幕页打开
+
+#### 学习模式
+
+- 复用实时录音、转写和翻译，不运行总结、重要事项及对话辅助任务
+- 日文和中文以可选择的 token 块显示，支持同句连续多选
+- Windows 展开侧边详情，Android 使用可拖动底部面板
+- 保存词典/AI 解释、三类固定补充和自定义问题，供之后复习
 
 ### 平台说明
 
@@ -180,6 +196,8 @@ build/windows/x64/runner/Release/
 - `lib/ws_test_page.dart`: 会话页、WebSocket、录音控制
 - `lib/windows_session_sidebar.dart`: Windows 侧边栏布局
 - `lib/conversation_session.dart`: 会话、总结、重要事项模型
+- `lib/learning_workspace.dart`: 分词选择和学习详情界面
+- `lib/learning_client.dart`: 学习查询与补充解释 API 客户端
 - `lib/session_storage.dart`: 本地保存
 - `windows/runner/native_audio_plugin.cpp`: Windows 原生音频采集
 - `android/app/src/main/kotlin/com/wanderoel/face_agent/MainActivity.kt`: Android 原生音频入口
@@ -208,6 +226,13 @@ Face Agent は、語学学習を支援する Flutter クライアントです。
 - 取得した音声をローカル WAV として保存
 - SQLite によるローカル保存とバックグラウンド同期
 - 旧会話モードの履歴は字幕ページから引き続き開けます
+
+#### 学習モード
+
+- リアルタイム録音・文字起こし・翻訳を再利用し、要約や会話支援タスクは実行しません
+- 日本語と中国語を選択可能なトークンとして表示し、同じ文の連続範囲を選べます
+- Windows は横に詳細パネルを展開し、Android はドラッグ可能なボトムシートを表示します
+- 辞書・AI の説明、3 種類の追加説明、自由質問を保存して後の復習に利用できます
 
 ### プラットフォームメモ
 

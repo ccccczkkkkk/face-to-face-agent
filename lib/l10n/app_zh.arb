@@ -8,6 +8,10 @@
   "sessionEditDialogTitle": "编辑会话",
   "sessionDeleteDialogTitle": "删除会话",
   "sessionModeSubtitle": "字幕模式",
+  "sessionModeLearning": "学习模式",
+  "createModeTitle": "选择模式",
+  "createSubtitleDescription": "实时转写、翻译、总结与对话辅助。",
+  "createLearningDescription": "实时字幕、连续选词、词典查询并保存语境解释。",
   "sessionDeleteConfirm": "确定要删除“{title}”吗？",
   "@sessionDeleteConfirm": {
     "placeholders": {
@@ -169,6 +173,29 @@
   "finalizeTimedOut": "等待服务端收尾超时。现有内容会保存到本地，未完成内容可稍后同步。",
   "finalizeFailed": "服务端收尾失败：{reason}",
   "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "learningDetailsTitle": "词句详情",
+  "learningExplanationLanguage": "解释语言",
+  "learningSelectHint": "选择一个词或连续词组以查看解释。",
+  "learningMeaning": "含义",
+  "learningReading": "读音",
+  "learningTranslation": "翻译",
+  "learningPartOfSpeech": "词性",
+  "learningBreakdown": "词句拆解",
+  "learningUsageHint": "用法提示",
+  "learningAskMore": "补充解释",
+  "learningCommonUsage": "当前词句的常见用法",
+  "learningEverydayAlternatives": "更常见的日常同义表达",
+  "learningContextGrammar": "当前语境与语法说明",
+  "learningCustomQuestion": "针对这个词句继续提问",
+  "actionSend": "发送",
+  "learningLookupFailed": "查询失败：{reason}",
+  "@learningLookupFailed": {
     "placeholders": {
       "reason": {
         "type": "String"

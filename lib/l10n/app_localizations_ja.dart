@@ -33,6 +33,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sessionModeSubtitle => '字幕モード';
 
   @override
+  String get sessionModeLearning => '学習モード';
+
+  @override
+  String get createModeTitle => 'モードを選択';
+
+  @override
+  String get createSubtitleDescription => 'リアルタイム文字起こし、翻訳、要約、会話支援を利用します。';
+
+  @override
+  String get createLearningDescription => '字幕から単語や連続した語句を選び、辞書検索と説明を保存します。';
+
+  @override
   String sessionDeleteConfirm(Object title) {
     return '「$title」を削除しますか？';
   }
@@ -314,6 +326,56 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String finalizeFailed(String reason) {
     return 'サーバーの終了処理に失敗しました：$reason';
+  }
+
+  @override
+  String get learningDetailsTitle => '単語・フレーズの詳細';
+
+  @override
+  String get learningExplanationLanguage => '説明の言語';
+
+  @override
+  String get learningSelectHint => '単語または連続したフレーズを選択すると説明が表示されます。';
+
+  @override
+  String get learningMeaning => '意味';
+
+  @override
+  String get learningReading => '読み方';
+
+  @override
+  String get learningTranslation => '翻訳';
+
+  @override
+  String get learningPartOfSpeech => '品詞';
+
+  @override
+  String get learningBreakdown => '構成';
+
+  @override
+  String get learningUsageHint => '使い方';
+
+  @override
+  String get learningAskMore => '追加説明';
+
+  @override
+  String get learningCommonUsage => 'よくある使い方';
+
+  @override
+  String get learningEverydayAlternatives => '日常でよく使う類義表現';
+
+  @override
+  String get learningContextGrammar => '文脈と文法の説明';
+
+  @override
+  String get learningCustomQuestion => 'この表現について質問する';
+
+  @override
+  String get actionSend => '送信';
+
+  @override
+  String learningLookupFailed(String reason) {
+    return '検索に失敗しました：$reason';
   }
 
   @override

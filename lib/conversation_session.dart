@@ -1,4 +1,6 @@
-enum SessionMode { subtitle }
+import 'learning_models.dart';
+
+enum SessionMode { subtitle, learning }
 
 enum SessionSyncStatus { synced, pending, failed }
 
@@ -17,6 +19,9 @@ bool _titleEditedByUserFromJson(Map<String, dynamic> json) {
 
   final mode = (json['mode'] ?? 'conversation').toString();
   final title = (json['title'] ?? '').toString().trim();
+  if (mode == 'learning') {
+    return !{'', 'Untitled', 'Learning Mode', '学习模式', '学習モード'}.contains(title);
+  }
   if (mode != 'subtitle') return true;
   return !{'', 'Untitled', 'Subtitle Mode', '字幕模式', '字幕モード'}.contains(title);
 }
@@ -306,6 +311,8 @@ class ConversationSession {
   List<SummaryEntry> summaryHistory;
   int summaryEndIndex;
   List<ConversationAssistTurn> assistHistory;
+  List<LearningSegment> learningSegments;
+  List<LearningLookupSnapshot> learningLookups;
   String transcriptionLanguage;
   String translationLanguage;
   String summaryLanguage;
@@ -330,6 +337,8 @@ class ConversationSession {
     List<SummaryEntry>? summaryHistory,
     this.summaryEndIndex = -1,
     List<ConversationAssistTurn>? assistHistory,
+    List<LearningSegment>? learningSegments,
+    List<LearningLookupSnapshot>? learningLookups,
     this.transcriptionLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
     this.summaryLanguage = 'source',
@@ -342,7 +351,9 @@ class ConversationSession {
        zhHistory = zhHistory ?? [],
        suggestionHistory = suggestionHistory ?? [],
        summaryHistory = summaryHistory ?? [],
-       assistHistory = assistHistory ?? [];
+       assistHistory = assistHistory ?? [],
+       learningSegments = learningSegments ?? [],
+       learningLookups = learningLookups ?? [];
 
   factory ConversationSession.fromJson(Map<String, dynamic> json) {
     final id = _stringOrEmpty(json['id']).trim();
@@ -358,7 +369,9 @@ class ConversationSession {
       titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
       // Retired conversation sessions retain their data and open as subtitles.
-      mode: SessionMode.subtitle,
+      mode: json['mode']?.toString() == SessionMode.learning.name
+          ? SessionMode.learning
+          : SessionMode.subtitle,
       createdAt: _stringOrEmpty(json['createdAt']).isNotEmpty
           ? _stringOrEmpty(json['createdAt'])
           : fallbackTimestamp,
@@ -416,6 +429,21 @@ class ConversationSession {
           .whereType<Map<String, dynamic>>()
           .map(ConversationAssistTurn.fromJson)
           .toList(),
+      learningSegments: (json['learningSegments'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map(
+            (entry) =>
+                LearningSegment.fromJson(Map<String, dynamic>.from(entry)),
+          )
+          .toList(),
+      learningLookups: (json['learningLookups'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map(
+            (entry) => LearningLookupSnapshot.fromJson(
+              Map<String, dynamic>.from(entry),
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -443,6 +471,12 @@ class ConversationSession {
       'summaryHistory': summaryHistory.map((entry) => entry.toJson()).toList(),
       'summaryEndIndex': summaryEndIndex,
       'assistHistory': assistHistory.map((entry) => entry.toJson()).toList(),
+      'learningSegments': learningSegments
+          .map((entry) => entry.toJson())
+          .toList(),
+      'learningLookups': learningLookups
+          .map((entry) => entry.toJson())
+          .toList(),
     };
   }
 
@@ -456,6 +490,17 @@ class ConversationSession {
       'Subtitle Mode',
       '字幕模式',
       '字幕モード',
+    }.contains(title.trim());
+  }
+
+  bool get hasDefaultLearningTitle {
+    if (mode != SessionMode.learning) return false;
+    return {
+      '',
+      'Untitled',
+      'Learning Mode',
+      '学习模式',
+      '学習モード',
     }.contains(title.trim());
   }
 

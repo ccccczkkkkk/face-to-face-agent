@@ -8,6 +8,10 @@
   "sessionEditDialogTitle": "Edit Session",
   "sessionDeleteDialogTitle": "Delete Session",
   "sessionModeSubtitle": "Subtitle Mode",
+  "sessionModeLearning": "Learning Mode",
+  "createModeTitle": "Choose a mode",
+  "createSubtitleDescription": "Live transcription, translation, summaries, and conversation assistance.",
+  "createLearningDescription": "Live subtitles with selectable words, dictionary lookup, and saved explanations.",
   "sessionDeleteConfirm": "Delete \"{title}\"?",
   "@sessionDeleteConfirm": {
     "placeholders": {
@@ -169,6 +173,29 @@
   "finalizeTimedOut": "Server finalization timed out. Current content will be saved locally; unfinished content can be synced later.",
   "finalizeFailed": "Server finalization failed: {reason}",
   "@finalizeFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "learningDetailsTitle": "Word and Phrase Details",
+  "learningExplanationLanguage": "Explanation language",
+  "learningSelectHint": "Select a word or a continuous phrase to view its explanation.",
+  "learningMeaning": "Meaning",
+  "learningReading": "Reading",
+  "learningTranslation": "Translation",
+  "learningPartOfSpeech": "Part of speech",
+  "learningBreakdown": "Breakdown",
+  "learningUsageHint": "Usage",
+  "learningAskMore": "Ask for more detail",
+  "learningCommonUsage": "Common usage",
+  "learningEverydayAlternatives": "Everyday alternatives",
+  "learningContextGrammar": "Context and grammar",
+  "learningCustomQuestion": "Ask a question about this expression",
+  "actionSend": "Send",
+  "learningLookupFailed": "Lookup failed: {reason}",
+  "@learningLookupFailed": {
     "placeholders": {
       "reason": {
         "type": "String"
