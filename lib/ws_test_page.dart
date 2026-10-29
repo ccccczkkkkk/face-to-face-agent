@@ -62,6 +62,7 @@ class _WsTestPageState extends State<WsTestPage> {
   int _finalizeRequestSequence = 0;
   final Map<String, Completer<void>> _finalizeWaiters = {};
   bool _loggedFirstAudioChunk = false;
+  String _activeCaptureId = '';
 
   final List<String> _jaHistory = [];
   final List<String> _zhHistory = [];
@@ -249,6 +250,13 @@ class _WsTestPageState extends State<WsTestPage> {
     if (segmentId.isEmpty || transcript.isEmpty) return;
     final incoming = LearningSegment.fromJson({
       'segment_id': segmentId,
+      'capture_id': event['capture_id'],
+      'start_ms': event['start_ms'],
+      'end_ms': event['end_ms'],
+      'final_audio_proc_ms': event['final_audio_proc_ms'],
+      'timing_source': event['timing_source'],
+      'boundary_reason': event['boundary_reason'],
+      'stt_tokens': event['stt_tokens'] ?? const [],
       'source_text': transcript,
       'source_language': _transcriptionLanguage,
       'translation_language': _translationLanguage,
@@ -262,6 +270,13 @@ class _WsTestPageState extends State<WsTestPage> {
       return;
     }
     final current = _learningSegments[index];
+    current.captureId = incoming.captureId;
+    current.startMs = incoming.startMs;
+    current.endMs = incoming.endMs;
+    current.finalAudioProcMs = incoming.finalAudioProcMs;
+    current.timingSource = incoming.timingSource;
+    current.boundaryReason = incoming.boundaryReason;
+    current.sttTokens = incoming.sttTokens;
     current.sourceText = incoming.sourceText;
     current.sourceLanguage = incoming.sourceLanguage;
     current.translationLanguage = incoming.translationLanguage;
@@ -773,6 +788,7 @@ class _WsTestPageState extends State<WsTestPage> {
           'title': widget.session.title,
           'title_edited_by_user': widget.session.titleEditedByUser,
           'mode': widget.session.mode.name,
+          'capture_id': _activeCaptureId,
           'transcription_language': _transcriptionLanguage,
           'translation_language': _translationLanguage,
           'transcript_history': _jaHistory,
@@ -1122,6 +1138,7 @@ class _WsTestPageState extends State<WsTestPage> {
       'title': widget.session.title,
       'title_edited_by_user': widget.session.titleEditedByUser,
       'mode': widget.session.mode.name,
+      'capture_id': _activeCaptureId,
       'transcription_language': _transcriptionLanguage,
       'translation_language': _translationLanguage,
       'transcript_history': _jaHistory,
@@ -1169,6 +1186,9 @@ class _WsTestPageState extends State<WsTestPage> {
       final hasPermission = await _ensureMicrophonePermission();
       if (!hasPermission) return;
     }
+
+    _activeCaptureId =
+        'cap_${widget.session.id}_${DateTime.now().microsecondsSinceEpoch}';
 
     if (_isAndroidDevice) {
       await _startAndroidBackgroundCapture();
@@ -1616,7 +1636,10 @@ class _WsTestPageState extends State<WsTestPage> {
     int bitsPerSample = 16,
   }) async {
     final dir = await _audioSaveDirectory();
-    final filename = '${prefix}_${DateTime.now().millisecondsSinceEpoch}.wav';
+    final suffix = _activeCaptureId.isNotEmpty
+        ? _activeCaptureId
+        : DateTime.now().millisecondsSinceEpoch.toString();
+    final filename = '${prefix}_$suffix.wav';
     final file = File('${dir.path}/$filename');
 
     final byteRate = sampleRate * channels * bitsPerSample ~/ 8;
@@ -1722,6 +1745,7 @@ class _WsTestPageState extends State<WsTestPage> {
             'format': 'pcm16',
             'sample_rate': sampleRate,
             'channels': channels,
+            'capture_id': _activeCaptureId,
             'data': base64Encode(chunk),
           }),
         );

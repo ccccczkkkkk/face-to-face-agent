@@ -110,6 +110,7 @@ class AudioCaptureService : Service() {
         .build()
 
     private var sessionId = ""
+    private var captureId = ""
     private var notificationTitle = "Face Agent"
     private var recordingNotificationText = "Recording"
     private var finalizingNotificationText = "Finishing recording"
@@ -172,6 +173,7 @@ class AudioCaptureService : Service() {
                 .filter { it.isNotBlank() }
             configJson = args.optJSONObject("config")?.toString().orEmpty()
             sessionId = args.optString("session_id")
+            captureId = args.optJSONObject("config")?.optString("capture_id").orEmpty()
             notificationTitle = args.optString("notification_title", "Face Agent")
             recordingNotificationText = args.optString(
                 "recording_notification_text",
@@ -461,6 +463,7 @@ class AudioCaptureService : Service() {
             .put("format", "pcm16")
             .put("sample_rate", SAMPLE_RATE)
             .put("channels", CHANNELS)
+            .put("capture_id", captureId)
             .put("data", Base64.encodeToString(chunk, Base64.NO_WRAP))
             .toString()
         if (socket?.send(payload) != true) {
@@ -488,7 +491,8 @@ class AudioCaptureService : Service() {
             "FaceAgentAudio",
         )
         parent.mkdirs()
-        val file = File(parent, "native_mic_${System.currentTimeMillis()}.wav")
+        val suffix = captureId.ifBlank { System.currentTimeMillis().toString() }
+        val file = File(parent, "native_mic_$suffix.wav")
         wavPath = file.absolutePath
         wavDataBytes = 0
         wavFile = RandomAccessFile(file, "rw").apply {

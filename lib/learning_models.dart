@@ -46,6 +46,13 @@ class LearningToken {
 
 class LearningSegment {
   final String segmentId;
+  String captureId;
+  int? startMs;
+  int? endMs;
+  int? finalAudioProcMs;
+  String timingSource;
+  String boundaryReason;
+  List<Map<String, dynamic>> sttTokens;
   String sourceText;
   String translationText;
   String sourceLanguage;
@@ -55,18 +62,37 @@ class LearningSegment {
 
   LearningSegment({
     required this.segmentId,
+    this.captureId = '',
+    this.startMs,
+    this.endMs,
+    this.finalAudioProcMs,
+    this.timingSource = '',
+    this.boundaryReason = '',
+    List<Map<String, dynamic>>? sttTokens,
     this.sourceText = '',
     this.translationText = '',
     this.sourceLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
     List<LearningToken>? sourceTokens,
     List<LearningToken>? translationTokens,
-  }) : sourceTokens = sourceTokens ?? [],
+  }) : sttTokens = sttTokens ?? [],
+       sourceTokens = sourceTokens ?? [],
        translationTokens = translationTokens ?? [];
 
   factory LearningSegment.fromJson(Map<String, dynamic> json) {
     return LearningSegment(
       segmentId: (json['segment_id'] ?? json['segmentId'] ?? '').toString(),
+      captureId: (json['capture_id'] ?? json['captureId'] ?? '').toString(),
+      startMs: ((json['start_ms'] ?? json['startMs']) as num?)?.toInt(),
+      endMs: ((json['end_ms'] ?? json['endMs']) as num?)?.toInt(),
+      finalAudioProcMs:
+          ((json['final_audio_proc_ms'] ?? json['finalAudioProcMs']) as num?)
+              ?.toInt(),
+      timingSource: (json['timing_source'] ?? json['timingSource'] ?? '')
+          .toString(),
+      boundaryReason: (json['boundary_reason'] ?? json['boundaryReason'] ?? '')
+          .toString(),
+      sttTokens: _maps(json['stt_tokens'] ?? json['sttTokens']),
       sourceText: (json['source_text'] ?? json['sourceText'] ?? '').toString(),
       translationText:
           (json['translation_text'] ?? json['translationText'] ?? '')
@@ -94,8 +120,23 @@ class LearningSegment {
         .toList();
   }
 
+  static List<Map<String, dynamic>> _maps(dynamic value) {
+    if (value is! List) return [];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
   Map<String, dynamic> toJson() => {
     'segment_id': segmentId,
+    'capture_id': captureId,
+    'start_ms': startMs,
+    'end_ms': endMs,
+    'final_audio_proc_ms': finalAudioProcMs,
+    'timing_source': timingSource,
+    'boundary_reason': boundaryReason,
+    'stt_tokens': sttTokens,
     'source_text': sourceText,
     'translation_text': translationText,
     'source_language': sourceLanguage,
