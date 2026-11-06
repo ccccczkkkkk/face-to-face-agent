@@ -313,15 +313,6 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
             children: [
               _buildHeader(),
               const SizedBox(height: 12),
-              Text(
-                widget.segment.sourceText,
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.45,
-                  color: Color(0xFF2A2D38),
-                ),
-              ),
-              const SizedBox(height: 12),
               if (_loadingTokens)
                 const LinearProgressIndicator(minHeight: 3)
               else
