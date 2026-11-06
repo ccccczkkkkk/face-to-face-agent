@@ -180,6 +180,7 @@
     }
   },
   "learningDetailsTitle": "単語・フレーズの詳細",
+  "learningHistoryTitle": "単語検索履歴",
   "learningExplanationLanguage": "説明の言語",
   "learningSelectHint": "単語または連続したフレーズを選択すると説明が表示されます。",
   "learningMeaning": "意味",

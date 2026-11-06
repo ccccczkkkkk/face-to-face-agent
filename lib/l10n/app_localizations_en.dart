@@ -343,6 +343,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learningDetailsTitle => 'Word and Phrase Details';
 
   @override
+  String get learningHistoryTitle => 'Lookup history';
+
+  @override
   String get learningExplanationLanguage => 'Explanation language';
 
   @override

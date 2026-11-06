@@ -180,6 +180,7 @@
     }
   },
   "learningDetailsTitle": "Word and Phrase Details",
+  "learningHistoryTitle": "Lookup history",
   "learningExplanationLanguage": "Explanation language",
   "learningSelectHint": "Select a word or a continuous phrase to view its explanation.",
   "learningMeaning": "Meaning",

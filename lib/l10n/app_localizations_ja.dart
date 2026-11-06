@@ -332,6 +332,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get learningDetailsTitle => '単語・フレーズの詳細';
 
   @override
+  String get learningHistoryTitle => '単語検索履歴';
+
+  @override
   String get learningExplanationLanguage => '説明の言語';
 
   @override

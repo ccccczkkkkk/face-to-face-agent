@@ -14,6 +14,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'app_config.dart';
 import 'audio_native.dart';
 import 'conversation_session.dart';
+import 'learning_history_page.dart';
 import 'learning_sentence_dialog.dart';
 import 'learning_models.dart';
 import 'l10n/app_localizations.dart';
@@ -346,7 +347,10 @@ class _WsTestPageState extends State<WsTestPage> {
       segment: segment,
       allSegments: _learningSegments,
       lookups: _learningLookups,
-      onDataChanged: () => _scheduleSessionPersist(delay: Duration.zero),
+      onDataChanged: () {
+        if (mounted) setState(() {});
+        _scheduleSessionPersist(delay: Duration.zero);
+      },
       onError: (error) {
         if (!mounted) return;
         final l10n = AppLocalizations.of(context)!;
@@ -356,6 +360,11 @@ class _WsTestPageState extends State<WsTestPage> {
       },
     );
   }
+
+  int get _learningHistoryRevision => _learningLookups.fold<int>(
+    _learningLookups.length,
+    (revision, lookup) => revision + lookup.followups.length,
+  );
 
   List<String> get _summaryItems {
     return _summaryHistory
@@ -2227,6 +2236,19 @@ class _WsTestPageState extends State<WsTestPage> {
       ),
       secondaryPage: _buildImportantEventsPage(),
       tertiaryPage: _buildConversationAssistPage(),
+      quaternaryPage: LearningHistoryPage(
+        sessionId: widget.session.id,
+        localLookups: _learningLookups,
+        revision: _learningHistoryRevision,
+        active: _windowsSidebarPageIndex == 3,
+        onError: (error) {
+          if (!mounted) return;
+          final l10n = AppLocalizations.of(context)!;
+          _showConnectionError(
+            l10n.learningLookupFailed(failureReason(l10n, error)),
+          );
+        },
+      ),
     );
   }
 

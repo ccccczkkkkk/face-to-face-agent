@@ -676,6 +676,12 @@ abstract class AppLocalizations {
   /// **'词句详情'**
   String get learningDetailsTitle;
 
+  /// No description provided for @learningHistoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查词记录'**
+  String get learningHistoryTitle;
+
   /// No description provided for @learningExplanationLanguage.
   ///
   /// In zh, this message translates to:

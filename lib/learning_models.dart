@@ -186,6 +186,7 @@ class LearningLookupSnapshot {
   final String lookupId;
   final String entryId;
   final String occurrenceId;
+  final String sessionId;
   final String segmentId;
   final String side;
   final String selectedText;
@@ -202,6 +203,7 @@ class LearningLookupSnapshot {
     required this.lookupId,
     this.entryId = '',
     this.occurrenceId = '',
+    this.sessionId = '',
     required this.segmentId,
     required this.side,
     required this.selectedText,
@@ -221,6 +223,7 @@ class LearningLookupSnapshot {
       lookupId: (json['lookup_id'] ?? '').toString(),
       entryId: (json['entry_id'] ?? '').toString(),
       occurrenceId: (json['occurrence_id'] ?? '').toString(),
+      sessionId: (json['session_id'] ?? '').toString(),
       segmentId: (json['segment_id'] ?? '').toString(),
       side: (json['side'] ?? 'source').toString(),
       selectedText: (json['selected_text'] ?? '').toString(),
@@ -266,6 +269,7 @@ class LearningLookupSnapshot {
       lookupId: lookupId,
       entryId: entryId,
       occurrenceId: occurrenceId,
+      sessionId: sessionId,
       segmentId: segmentId,
       side: side,
       selectedText: selectedText,
@@ -284,6 +288,7 @@ class LearningLookupSnapshot {
     'lookup_id': lookupId,
     'entry_id': entryId,
     'occurrence_id': occurrenceId,
+    'session_id': sessionId,
     'segment_id': segmentId,
     'side': side,
     'selected_text': selectedText,
@@ -296,6 +301,64 @@ class LearningLookupSnapshot {
     'result': result,
     'followups': followups.map((item) => item.toJson()).toList(),
   };
+}
+
+class LearningStudyItem {
+  final String entryId;
+  final String displayText;
+  final String sourceLanguage;
+  final String unitType;
+  final int queryCount;
+  final String lastSeenAt;
+
+  const LearningStudyItem({
+    required this.entryId,
+    required this.displayText,
+    this.sourceLanguage = '',
+    this.unitType = '',
+    this.queryCount = 0,
+    this.lastSeenAt = '',
+  });
+
+  factory LearningStudyItem.fromJson(Map<String, dynamic> json) {
+    return LearningStudyItem(
+      entryId: (json['entry_id'] ?? '').toString(),
+      displayText: (json['display_text'] ?? '').toString(),
+      sourceLanguage: (json['source_language'] ?? '').toString(),
+      unitType: (json['unit_type'] ?? '').toString(),
+      queryCount: (json['query_count'] as num?)?.toInt() ?? 0,
+      lastSeenAt: (json['last_seen_at'] ?? '').toString(),
+    );
+  }
+}
+
+class LearningStudyItemDetail {
+  final LearningStudyItem item;
+  final List<LearningLookupSnapshot> lookups;
+
+  const LearningStudyItemDetail({required this.item, this.lookups = const []});
+
+  factory LearningStudyItemDetail.fromJson(Map<String, dynamic> json) {
+    final rawEntry = json['entry'];
+    final rawLookups = json['lookups'];
+    return LearningStudyItemDetail(
+      item: LearningStudyItem.fromJson(
+        rawEntry is Map
+            ? Map<String, dynamic>.from(rawEntry)
+            : const <String, dynamic>{},
+      ),
+      lookups: rawLookups is List
+          ? rawLookups
+                .whereType<Map>()
+                .map(
+                  (item) => LearningLookupSnapshot.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
+          : const [],
+    );
+  }
 }
 
 Map<String, dynamic> _stringMap(dynamic value) {

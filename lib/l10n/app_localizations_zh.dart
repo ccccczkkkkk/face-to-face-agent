@@ -327,6 +327,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learningDetailsTitle => '词句详情';
 
   @override
+  String get learningHistoryTitle => '查词记录';
+
+  @override
   String get learningExplanationLanguage => '解释语言';
 
   @override

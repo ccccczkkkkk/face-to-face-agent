@@ -180,6 +180,7 @@
     }
   },
   "learningDetailsTitle": "词句详情",
+  "learningHistoryTitle": "查词记录",
   "learningExplanationLanguage": "解释语言",
   "learningSelectHint": "选择一个词或连续词组以查看解释。",
   "learningMeaning": "含义",

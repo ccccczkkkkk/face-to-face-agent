@@ -63,6 +63,7 @@ class LearningClient {
     };
     final json = await _request('POST', '/lookup', body: body);
     json.addAll({
+      'session_id': sessionId,
       'segment_id': segmentId,
       'side': side,
       'selected_text': selectedText,
@@ -107,6 +108,27 @@ class LearningClient {
         )
         .toList();
     return (segments: segments, lookups: lookups);
+  }
+
+  Future<List<LearningStudyItem>> getStudyItems({String sessionId = ''}) async {
+    final query = sessionId.trim().isEmpty
+        ? ''
+        : '?session_id=${Uri.encodeQueryComponent(sessionId)}';
+    final json = await _request('GET', '/study-items$query');
+    return (json['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) => LearningStudyItem.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  Future<LearningStudyItemDetail> getStudyItem(String entryId) async {
+    final json = await _request(
+      'GET',
+      '/study-items/${Uri.encodeComponent(entryId)}',
+    );
+    return LearningStudyItemDetail.fromJson(json);
   }
 
   Future<Map<String, dynamic>> _request(
