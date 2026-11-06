@@ -1,5 +1,7 @@
 import 'learning_models.dart';
 
+// `learning` is retained only so older snapshots can still be decoded safely.
+// New and restored sessions use the subtitle workspace with learning tools.
 enum SessionMode { subtitle, learning }
 
 enum SessionSyncStatus { synced, pending, failed }
@@ -368,10 +370,8 @@ class ConversationSession {
           : 'Untitled',
       titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
-      // Retired conversation sessions retain their data and open as subtitles.
-      mode: json['mode']?.toString() == SessionMode.learning.name
-          ? SessionMode.learning
-          : SessionMode.subtitle,
+      // Retired conversation and learning sessions open in the subtitle workspace.
+      mode: SessionMode.subtitle,
       createdAt: _stringOrEmpty(json['createdAt']).isNotEmpty
           ? _stringOrEmpty(json['createdAt'])
           : fallbackTimestamp,
@@ -490,6 +490,9 @@ class ConversationSession {
       'Subtitle Mode',
       '字幕模式',
       '字幕モード',
+      'Learning Mode',
+      '学习模式',
+      '学習モード',
     }.contains(title.trim());
   }
 

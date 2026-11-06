@@ -295,67 +295,15 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _showCreateModePicker() async {
-    final mode = await showModalBottomSheet<SessionMode>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        final l10n = AppLocalizations.of(context)!;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.createModeTitle,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CreateModeCard(
-                        title: l10n.sessionModeSubtitle,
-                        description: l10n.createSubtitleDescription,
-                        icon: Icons.subtitles_outlined,
-                        tint: const Color(0xFF8A4B08),
-                        onTap: () =>
-                            Navigator.pop(context, SessionMode.subtitle),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _CreateModeCard(
-                        title: l10n.sessionModeLearning,
-                        description: l10n.createLearningDescription,
-                        icon: Icons.school_outlined,
-                        tint: const Color(0xFF556B8D),
-                        onTap: () =>
-                            Navigator.pop(context, SessionMode.learning),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (mode != null && mounted) await _createSession(mode);
+  Future<void> _createSubtitleSession() async {
+    await _createSession(SessionMode.subtitle);
   }
 
   Future<void> _createSession(SessionMode mode) async {
     final l10n = AppLocalizations.of(context)!;
     final session = ConversationSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: mode == SessionMode.learning
-          ? l10n.sessionModeLearning
-          : l10n.sessionModeSubtitle,
+      title: l10n.sessionModeSubtitle,
       outline: '',
       mode: mode,
     );
@@ -411,14 +359,13 @@ class _HomePageState extends State<HomePage> {
       return '${value.substring(0, max)}...';
     }
 
-    if (session.mode == SessionMode.subtitle) {
-      for (final summary in session.summaryHistory) {
-        final text = collapse(summary.textFor('source'));
-        if (text.isNotEmpty) {
-          return truncate(text);
-        }
+    for (final summary in session.summaryHistory) {
+      final text = collapse(summary.textFor('source'));
+      if (text.isNotEmpty) {
+        return truncate(text);
       }
-    } else if (session.learningSegments.isNotEmpty) {
+    }
+    if (session.learningSegments.isNotEmpty) {
       for (final segment in session.learningSegments.reversed) {
         final text = collapse(segment.sourceText);
         if (text.isNotEmpty) return truncate(text);
@@ -504,7 +451,7 @@ class _HomePageState extends State<HomePage> {
           ? RefreshIndicator(onRefresh: _refreshSessions, child: sessionList)
           : sessionList,
       floatingActionButton: FloatingActionButton(
-        onPressed: _showCreateModePicker,
+        onPressed: _createSubtitleSession,
         child: const Icon(Icons.add),
       ),
     );
@@ -541,12 +488,8 @@ class _HomePageState extends State<HomePage> {
                 for (final session in group.sessions) ...[
                   _SessionListCard(
                     session: session,
-                    tint: session.mode == SessionMode.learning
-                        ? const Color(0xFF556B8D)
-                        : const Color(0xFF8A4B08),
-                    icon: session.mode == SessionMode.learning
-                        ? Icons.school_outlined
-                        : Icons.subtitles_outlined,
+                    tint: const Color(0xFF8A4B08),
+                    icon: Icons.subtitles_outlined,
                     preview: _sessionPreview(session),
                     onTap: () async {
                       await _openSession(session);
@@ -570,66 +513,6 @@ class _HomePageState extends State<HomePage> {
               ],
             ],
           );
-  }
-}
-
-class _CreateModeCard extends StatelessWidget {
-  const _CreateModeCard({
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.tint,
-    required this.onTap,
-  });
-
-  final String title;
-  final String description;
-  final IconData icon;
-  final Color tint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: tint.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(icon, color: tint),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                description,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF6A6C78)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 

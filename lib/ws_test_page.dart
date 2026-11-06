@@ -14,8 +14,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'app_config.dart';
 import 'audio_native.dart';
 import 'conversation_session.dart';
+import 'learning_sentence_dialog.dart';
 import 'learning_models.dart';
-import 'learning_workspace.dart';
 import 'l10n/app_localizations.dart';
 import 'operation_feedback.dart';
 import 'session_defaults.dart';
@@ -244,7 +244,6 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   void _upsertLearningSource(Map<String, dynamic> event) {
-    if (widget.session.mode != SessionMode.learning) return;
     final segmentId = (event['segment_id'] ?? '').toString().trim();
     final transcript = (event['transcript'] ?? '').toString();
     if (segmentId.isEmpty || transcript.isEmpty) return;
@@ -284,7 +283,6 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   void _upsertLearningTranslation(Map<String, dynamic> event) {
-    if (widget.session.mode != SessionMode.learning) return;
     final segmentId = (event['segment_id'] ?? '').toString().trim();
     final translation = (event['translation'] ?? event['zh_translation'] ?? '')
         .toString();
@@ -309,25 +307,54 @@ class _WsTestPageState extends State<WsTestPage> {
     current.translationTokens = incoming.translationTokens;
   }
 
-  void _syncLegacyHistoryFromLearning() {
-    for (final segment in _learningSegments) {
-      final segmentId = segment.segmentId.trim();
-      if (segmentId.isEmpty) continue;
-      final existingIndex = _segmentIndexById[segmentId];
-      if (existingIndex != null && existingIndex < _jaHistory.length) {
-        _jaHistory[existingIndex] = segment.sourceText;
-        while (_zhHistory.length <= existingIndex) {
-          _zhHistory.add('');
-        }
-        if (segment.translationText.isNotEmpty) {
-          _zhHistory[existingIndex] = segment.translationText;
-        }
-        continue;
+  LearningSegment _learningSegmentForHistoryIndex(int historyIndex) {
+    String segmentId = '';
+    for (final entry in _segmentIndexById.entries) {
+      if (entry.value == historyIndex) {
+        segmentId = entry.key;
+        break;
       }
-      _jaHistory.add(segment.sourceText);
-      _zhHistory.add(segment.translationText);
-      _segmentIndexById[segmentId] = _jaHistory.length - 1;
     }
+    if (segmentId.isNotEmpty) {
+      final existingIndex = _learningSegments.indexWhere(
+        (segment) => segment.segmentId == segmentId,
+      );
+      if (existingIndex >= 0) return _learningSegments[existingIndex];
+    }
+
+    segmentId = 'legacy_${widget.session.id}_$historyIndex';
+    final segment = LearningSegment(
+      segmentId: segmentId,
+      sourceText: _jaHistory[historyIndex],
+      translationText: historyIndex < _zhHistory.length
+          ? _zhHistory[historyIndex]
+          : '',
+      sourceLanguage: _transcriptionLanguage,
+      translationLanguage: _translationLanguage,
+    );
+    _learningSegments.add(segment);
+    _segmentIndexById[segmentId] = historyIndex;
+    return segment;
+  }
+
+  Future<void> _showLearningDetails(int historyIndex) async {
+    if (historyIndex < 0 || historyIndex >= _jaHistory.length) return;
+    final segment = _learningSegmentForHistoryIndex(historyIndex);
+    await showLearningSentenceDialog(
+      context: context,
+      sessionId: widget.session.id,
+      segment: segment,
+      allSegments: _learningSegments,
+      lookups: _learningLookups,
+      onDataChanged: () => _scheduleSessionPersist(delay: Duration.zero),
+      onError: (error) {
+        if (!mounted) return;
+        final l10n = AppLocalizations.of(context)!;
+        _showConnectionError(
+          l10n.learningLookupFailed(failureReason(l10n, error)),
+        );
+      },
+    );
   }
 
   List<String> get _summaryItems {
@@ -502,9 +529,8 @@ class _WsTestPageState extends State<WsTestPage> {
   bool get _usesSystemAudio =>
       _windowsRecordingMode == WindowsRecordingMode.systemLoopback;
 
-  String get _sessionModeLabel => widget.session.mode == SessionMode.learning
-      ? AppLocalizations.of(context)!.sessionModeLearning
-      : AppLocalizations.of(context)!.sessionModeSubtitle;
+  String get _sessionModeLabel =>
+      AppLocalizations.of(context)!.sessionModeSubtitle;
 
   String get _windowsRecordingModeLabel {
     final l10n = AppLocalizations.of(context)!;
@@ -787,7 +813,8 @@ class _WsTestPageState extends State<WsTestPage> {
           'session_id': widget.session.id,
           'title': widget.session.title,
           'title_edited_by_user': widget.session.titleEditedByUser,
-          'mode': widget.session.mode.name,
+          'mode': SessionMode.subtitle.name,
+          'segment_tracking': true,
           'capture_id': _activeCaptureId,
           'transcription_language': _transcriptionLanguage,
           'translation_language': _translationLanguage,
@@ -902,7 +929,7 @@ class _WsTestPageState extends State<WsTestPage> {
               segmentId: segmentId,
             );
             _upsertLearningTranslation(obj);
-            if (legacyUpdated || widget.session.mode == SessionMode.learning) {
+            if (legacyUpdated || segmentId.isNotEmpty) {
               _scheduleSessionPersist();
             }
           }
@@ -1137,7 +1164,8 @@ class _WsTestPageState extends State<WsTestPage> {
       'session_id': widget.session.id,
       'title': widget.session.title,
       'title_edited_by_user': widget.session.titleEditedByUser,
-      'mode': widget.session.mode.name,
+      'mode': SessionMode.subtitle.name,
+      'segment_tracking': true,
       'capture_id': _activeCaptureId,
       'transcription_language': _transcriptionLanguage,
       'translation_language': _translationLanguage,
@@ -1945,9 +1973,7 @@ class _WsTestPageState extends State<WsTestPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final body = widget.session.mode == SessionMode.learning
-        ? _buildLearningBody()
-        : _isWindowsDesktop
+    final body = _isWindowsDesktop
         ? _buildWindowsSidebarBody()
         : _buildDefaultBody();
 
@@ -1982,34 +2008,6 @@ class _WsTestPageState extends State<WsTestPage> {
 
   Widget _buildDefaultBody() => _buildAndroidSubtitleBody();
 
-  Widget _buildLearningBody() {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: LearningWorkspace(
-        sessionId: widget.session.id,
-        segments: _learningSegments,
-        lookups: _learningLookups,
-        currentLine: _jaCurrentLine,
-        transcriptionLanguage: _transcriptionLanguage,
-        translationLanguage: _translationLanguage,
-        onTranscriptionLanguageChanged: _setTranscriptionLanguage,
-        onTranslationLanguageChanged: _setTranslationLanguage,
-        onDataChanged: () {
-          _syncLegacyHistoryFromLearning();
-          _scheduleSessionPersist();
-        },
-        onError: (error) {
-          if (!mounted) return;
-          _showConnectionError(
-            AppLocalizations.of(context)!.learningLookupFailed(
-              failureReason(AppLocalizations.of(context)!, error),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildAndroidSubtitleBody() {
     return Column(
       children: [
@@ -2032,6 +2030,7 @@ class _WsTestPageState extends State<WsTestPage> {
                           compact: false,
                           copyItems: _jaHistory,
                         ),
+                        onItemTap: _showLearningDetails,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -2196,6 +2195,7 @@ class _WsTestPageState extends State<WsTestPage> {
           compact: true,
           copyItems: _jaHistory,
         ),
+        onItemTap: _showLearningDetails,
       ),
       translationCard: _historyCard(
         title: _translationCardTitle,
@@ -2762,6 +2762,7 @@ class _WsTestPageState extends State<WsTestPage> {
     double? height = 140,
     bool compact = false,
     Widget? trailing,
+    ValueChanged<int>? onItemTap,
   }) {
     final l10n = AppLocalizations.of(context)!;
     final bool hasCurrent = currentLine.isNotEmpty;
@@ -2798,6 +2799,7 @@ class _WsTestPageState extends State<WsTestPage> {
                             ? FontWeight.w600
                             : FontWeight.normal,
                       ),
+                      onTap: onItemTap == null ? null : () => onItemTap(i),
                     ),
                   ),
                 if (currentLine.isNotEmpty)
@@ -2923,10 +2925,16 @@ class _WsTestPageState extends State<WsTestPage> {
 }
 
 class _StableContextSelectableText extends StatefulWidget {
-  const _StableContextSelectableText(this.data, {super.key, this.style});
+  const _StableContextSelectableText(
+    this.data, {
+    super.key,
+    this.style,
+    this.onTap,
+  });
 
   final String data;
   final TextStyle? style;
+  final VoidCallback? onTap;
 
   @override
   State<_StableContextSelectableText> createState() =>
@@ -2959,6 +2967,7 @@ class _StableContextSelectableTextState
     return SelectableText(
       widget.data,
       style: widget.style,
+      onTap: widget.onTap,
       onSelectionChanged: (_, cause) {
         if (cause != null) _contextMenuAnchors = null;
       },

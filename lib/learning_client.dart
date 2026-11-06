@@ -10,6 +10,27 @@ class LearningClient {
 
   final http.Client _client;
 
+  Future<LearningSegment> tokenizeSegment({
+    required String sessionId,
+    required String segmentId,
+    required String text,
+    required String sourceLanguage,
+    required String translationLanguage,
+  }) async {
+    final json = await _request(
+      'POST',
+      '/tokenize',
+      body: {
+        'session_id': sessionId,
+        'segment_id': segmentId,
+        'text': text,
+        'source_language': sourceLanguage,
+        'translation_language': translationLanguage,
+      },
+    );
+    return LearningSegment.fromJson(json);
+  }
+
   Future<LearningLookupSnapshot> lookup({
     required String requestId,
     required String sessionId,
