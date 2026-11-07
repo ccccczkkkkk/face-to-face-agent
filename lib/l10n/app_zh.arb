@@ -32,6 +32,8 @@
   "languageSource": "原文",
   "settingsTitle": "设置",
   "recordingSettings": "录音设置",
+  "buttonStartRecording": "开始录音",
+  "buttonStopRecording": "停止录音",
   "recordingModeMicrophone": "麦克风",
   "recordingModeSystemAudio": "系统音频",
   "buttonStartFlutterMic": "开始 Flutter 麦克风",

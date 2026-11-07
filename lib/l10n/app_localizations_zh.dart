@@ -92,6 +92,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recordingSettings => '录音设置';
 
   @override
+  String get buttonStartRecording => '开始录音';
+
+  @override
+  String get buttonStopRecording => '停止录音';
+
+  @override
   String get recordingModeMicrophone => '麦克风';
 
   @override

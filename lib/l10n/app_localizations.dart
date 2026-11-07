@@ -262,6 +262,18 @@ abstract class AppLocalizations {
   /// **'录音设置'**
   String get recordingSettings;
 
+  /// No description provided for @buttonStartRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始录音'**
+  String get buttonStartRecording;
+
+  /// No description provided for @buttonStopRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止录音'**
+  String get buttonStopRecording;
+
   /// No description provided for @recordingModeMicrophone.
   ///
   /// In zh, this message translates to:

@@ -8,6 +8,9 @@ class WindowsSessionSidebar extends StatelessWidget {
   final String recordingModeLabel;
   final int selectedPageIndex;
   final ValueChanged<int>? onPageSelected;
+  final IconData recordingButtonIcon;
+  final String recordingButtonTooltip;
+  final VoidCallback? onRecordingPressed;
   final Widget transcriptCard;
   final Widget translationCard;
   final Widget replyCard;
@@ -22,6 +25,9 @@ class WindowsSessionSidebar extends StatelessWidget {
     required this.recordingModeLabel,
     this.selectedPageIndex = 0,
     this.onPageSelected,
+    required this.recordingButtonIcon,
+    required this.recordingButtonTooltip,
+    required this.onRecordingPressed,
     required this.transcriptCard,
     required this.translationCard,
     required this.replyCard,
@@ -112,6 +118,10 @@ class WindowsSessionSidebar extends StatelessWidget {
                       _PageRail(
                         selectedIndex: selectedPageIndex,
                         onSelected: onPageSelected,
+                        isRecording: isRecording,
+                        recordingButtonIcon: recordingButtonIcon,
+                        recordingButtonTooltip: recordingButtonTooltip,
+                        onRecordingPressed: onRecordingPressed,
                       ),
                     ],
                   ),
@@ -140,14 +150,26 @@ class WindowsSessionSidebar extends StatelessWidget {
 class _PageRail extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onSelected;
+  final bool isRecording;
+  final IconData recordingButtonIcon;
+  final String recordingButtonTooltip;
+  final VoidCallback? onRecordingPressed;
 
-  const _PageRail({required this.selectedIndex, required this.onSelected});
+  const _PageRail({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.isRecording,
+    required this.recordingButtonIcon,
+    required this.recordingButtonTooltip,
+    required this.onRecordingPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
       width: 42,
+      height: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xFFF0F1F6),
@@ -181,6 +203,36 @@ class _PageRail extends StatelessWidget {
             tooltip: l10n.learningHistoryTitle,
             selected: selectedIndex == 3,
             onTap: () => onSelected?.call(3),
+          ),
+          const Spacer(),
+          Container(width: 22, height: 1, color: const Color(0xFFD9DAE2)),
+          const SizedBox(height: 9),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: isRecording
+                  ? const Color(0xFFF4DDDF)
+                  : const Color(0xFFE2DFED),
+              shape: BoxShape.circle,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x18111820),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: IconButton(
+              onPressed: onRecordingPressed,
+              tooltip: recordingButtonTooltip,
+              icon: Icon(recordingButtonIcon, size: 19),
+              color: isRecording
+                  ? const Color(0xFFB24F58)
+                  : const Color(0xFF67627F),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(34),
+                padding: const EdgeInsets.all(7),
+              ),
+            ),
           ),
         ],
       ),

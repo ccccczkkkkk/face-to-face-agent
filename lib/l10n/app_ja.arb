@@ -32,6 +32,8 @@
   "languageSource": "原文",
   "settingsTitle": "設定",
   "recordingSettings": "録音設定",
+  "buttonStartRecording": "録音を開始",
+  "buttonStopRecording": "録音を停止",
   "recordingModeMicrophone": "マイク",
   "recordingModeSystemAudio": "システム音声",
   "buttonStartFlutterMic": "Flutter マイクを開始",

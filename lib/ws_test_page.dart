@@ -2001,7 +2001,7 @@ class _WsTestPageState extends State<WsTestPage> {
           ],
         ),
         body: body,
-        floatingActionButton: _supportsPrimaryCapture
+        floatingActionButton: _supportsPrimaryCapture && !_isWindowsDesktop
             ? FloatingActionButton.large(
                 onPressed: _androidBackgroundFinalizing
                     ? null
@@ -2185,6 +2185,7 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   Widget _buildWindowsSidebarBody() {
+    final l10n = AppLocalizations.of(context)!;
     return WindowsSessionSidebar(
       connected: _connected,
       isRecording: _isPrimaryRecordingOn,
@@ -2193,6 +2194,13 @@ class _WsTestPageState extends State<WsTestPage> {
       onPageSelected: (index) {
         setState(() => _windowsSidebarPageIndex = index);
       },
+      recordingButtonIcon: _primaryCaptureIcon,
+      recordingButtonTooltip: _isPrimaryRecordingOn
+          ? l10n.buttonStopRecording
+          : l10n.buttonStartRecording,
+      onRecordingPressed: _androidBackgroundFinalizing
+          ? null
+          : () => unawaited(_togglePrimaryCapture()),
       transcriptCard: _historyCard(
         title: _transcriptionCardTitle,
         items: _jaHistory,

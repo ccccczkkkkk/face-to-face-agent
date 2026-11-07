@@ -32,6 +32,8 @@
   "languageSource": "Source",
   "settingsTitle": "Settings",
   "recordingSettings": "Recording Settings",
+  "buttonStartRecording": "Start recording",
+  "buttonStopRecording": "Stop recording",
   "recordingModeMicrophone": "Microphone",
   "recordingModeSystemAudio": "System Audio",
   "buttonStartFlutterMic": "Start Flutter Mic",

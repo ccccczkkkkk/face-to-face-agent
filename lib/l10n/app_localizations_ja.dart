@@ -92,6 +92,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordingSettings => '録音設定';
 
   @override
+  String get buttonStartRecording => '録音を開始';
+
+  @override
+  String get buttonStopRecording => '録音を停止';
+
+  @override
   String get recordingModeMicrophone => 'マイク';
 
   @override

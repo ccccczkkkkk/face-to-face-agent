@@ -95,6 +95,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordingSettings => 'Recording Settings';
 
   @override
+  String get buttonStartRecording => 'Start recording';
+
+  @override
+  String get buttonStopRecording => 'Stop recording';
+
+  @override
   String get recordingModeMicrophone => 'Microphone';
 
   @override

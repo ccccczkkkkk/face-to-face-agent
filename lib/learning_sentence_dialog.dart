@@ -81,6 +81,7 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
   final LearningClient _client = LearningClient();
   final TextEditingController _customController = TextEditingController();
   final Set<String> _pendingFollowups = {};
+  final List<GlobalKey> _tokenKeys = [];
   Timer? _debounce;
   _TokenSelection? _selection;
   LearningLookupSnapshot? _activeLookup;
@@ -88,6 +89,7 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
   String _activeRequestId = '';
   bool _loadingTokens = false;
   bool _loadingLookup = false;
+  bool _dragSelecting = false;
 
   @override
   void initState() {
@@ -137,37 +139,66 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
     }
   }
 
-  void _selectToken(int tokenIndex) {
+  void _ensureTokenKeys(int count) {
+    if (_tokenKeys.length == count) return;
+    _tokenKeys
+      ..clear()
+      ..addAll(List.generate(count, (_) => GlobalKey()));
+  }
+
+  int? _tokenIndexAt(Offset globalPosition) {
     final tokens = widget.segment.sourceTokens;
-    if (tokenIndex < 0 ||
+    for (var index = 0; index < _tokenKeys.length; index++) {
+      if (index >= tokens.length || !tokens[index].selectable) continue;
+      final renderObject = _tokenKeys[index].currentContext?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) continue;
+      final localPosition = renderObject.globalToLocal(globalPosition);
+      final bounds = Offset.zero & renderObject.size;
+      if (bounds.contains(localPosition)) {
+        return index;
+      }
+    }
+    return null;
+  }
+
+  void _beginTokenSelection(Offset globalPosition) {
+    final tokenIndex = _tokenIndexAt(globalPosition);
+    if (tokenIndex == null) return;
+    _debounce?.cancel();
+    _activeRequestId = '';
+    _dragSelecting = true;
+    setState(() {
+      _selection = _TokenSelection(
+        segment: widget.segment,
+        anchor: tokenIndex,
+        extent: tokenIndex,
+      );
+      _activeLookup = _findCachedLookup(_selection!, _explanationLanguage);
+      _loadingLookup = false;
+    });
+  }
+
+  void _extendTokenSelection(Offset globalPosition) {
+    if (!_dragSelecting || _selection == null) return;
+    final tokenIndex = _tokenIndexAt(globalPosition);
+    final tokens = widget.segment.sourceTokens;
+    if (tokenIndex == null ||
         tokenIndex >= tokens.length ||
         !tokens[tokenIndex].selectable) {
       return;
     }
     final current = _selection;
-    late final _TokenSelection next;
-    if (current == null ||
-        current.hasExtended &&
-            (tokenIndex < current.firstIndex ||
-                tokenIndex > current.lastIndex)) {
-      next = _TokenSelection(
-        segment: widget.segment,
-        anchor: tokenIndex,
-        extent: tokenIndex,
-      );
-    } else if (!current.hasExtended) {
-      next = current.copyWith(extent: tokenIndex);
-    } else {
-      next = _TokenSelection(
-        segment: widget.segment,
-        anchor: tokenIndex,
-        extent: tokenIndex,
-      );
-    }
+    if (current == null || current.extent == tokenIndex) return;
+    final next = current.copyWith(extent: tokenIndex);
     setState(() {
       _selection = next;
       _activeLookup = _findCachedLookup(next, _explanationLanguage);
     });
+  }
+
+  void _finishTokenSelection() {
+    if (!_dragSelecting) return;
+    _dragSelecting = false;
     _scheduleLookup();
   }
 
@@ -366,6 +397,7 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
         style: const TextStyle(color: Color(0xFF7A7D89)),
       );
     }
+    _ensureTokenKeys(tokens.length);
     return Wrap(
       spacing: 5,
       runSpacing: 6,
@@ -383,16 +415,32 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
         index >= selection.firstIndex &&
         index <= selection.lastIndex;
     if (!token.selectable) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
+      return AnimatedContainer(
+        key: _tokenKeys[index],
+        duration: const Duration(milliseconds: 100),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? _accentSoft.withValues(alpha: 0.65) : null,
+          borderRadius: BorderRadius.circular(7),
+        ),
         child: Text(token.surface, style: const TextStyle(fontSize: 14)),
       );
     }
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => _selectToken(index),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (details) => _beginTokenSelection(details.globalPosition),
+      onTapUp: (_) => _finishTokenSelection(),
+      onPanStart: (details) {
+        if (!_dragSelecting) {
+          _beginTokenSelection(details.globalPosition);
+        }
+      },
+      onPanUpdate: (details) => _extendTokenSelection(details.globalPosition),
+      onPanEnd: (_) => _finishTokenSelection(),
+      onPanCancel: _finishTokenSelection,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        key: _tokenKeys[index],
+        duration: const Duration(milliseconds: 100),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? _accentSoft : _surfaceMuted,
