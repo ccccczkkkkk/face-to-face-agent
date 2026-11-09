@@ -89,6 +89,24 @@ class LearningClient {
     return LearningFollowup.fromJson(json);
   }
 
+  Future<LearningSegment> updateTranscriptSegment({
+    required String sessionId,
+    required LearningSegment segment,
+  }) async {
+    final json = await _request(
+      'PUT',
+      '/segments/${Uri.encodeComponent(sessionId)}/${Uri.encodeComponent(segment.segmentId)}/transcript',
+      body: {
+        'original_text': segment.originalSourceText,
+        'edited_text': segment.sourceText,
+        'source_tokens': segment.sourceTokens
+            .map((token) => token.toJson())
+            .toList(),
+      },
+    );
+    return LearningSegment.fromJson({...segment.toJson(), ...json});
+  }
+
   Future<
     ({List<LearningSegment> segments, List<LearningLookupSnapshot> lookups})
   >
@@ -140,15 +158,25 @@ class LearningClient {
     for (final baseUrl in AppConfig.learningUrls) {
       try {
         final uri = Uri.parse('$baseUrl$path');
-        final response = method == 'GET'
-            ? await _client.get(uri).timeout(const Duration(seconds: 12))
-            : await _client
-                  .post(
-                    uri,
-                    headers: const {'content-type': 'application/json'},
-                    body: jsonEncode(body),
-                  )
-                  .timeout(const Duration(seconds: 90));
+        final response = switch (method) {
+          'GET' => await _client.get(uri).timeout(const Duration(seconds: 12)),
+          'PUT' =>
+            await _client
+                .put(
+                  uri,
+                  headers: const {'content-type': 'application/json'},
+                  body: jsonEncode(body),
+                )
+                .timeout(const Duration(seconds: 90)),
+          _ =>
+            await _client
+                .post(
+                  uri,
+                  headers: const {'content-type': 'application/json'},
+                  body: jsonEncode(body),
+                )
+                .timeout(const Duration(seconds: 90)),
+        };
         final decoded = jsonDecode(response.body);
         if (response.statusCode < 200 || response.statusCode >= 300) {
           final detail = decoded is Map ? decoded['detail'] : response.body;

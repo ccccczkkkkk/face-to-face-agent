@@ -349,6 +349,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learningDetailsTitle => 'Word and Phrase Details';
 
   @override
+  String get learningEditTokenTitle => 'Edit transcription';
+
+  @override
+  String get learningEditTokenHint => 'Enter the corrected text';
+
+  @override
+  String get learningEditOffsetError =>
+      'This token no longer matches the transcript. Reopen the details and try again.';
+
+  @override
   String get learningHistoryTitle => 'Lookup history';
 
   @override

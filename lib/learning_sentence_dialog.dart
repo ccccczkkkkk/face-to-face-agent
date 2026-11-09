@@ -90,6 +90,10 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
   bool _loadingTokens = false;
   bool _loadingLookup = false;
   bool _dragSelecting = false;
+  bool _editDirty = false;
+  bool _closing = false;
+  bool _allowPop = false;
+  Future<void>? _saveFuture;
 
   @override
   void initState() {
@@ -200,6 +204,164 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
     if (!_dragSelecting) return;
     _dragSelecting = false;
     _scheduleLookup();
+  }
+
+  Future<void> _editToken(int index) async {
+    final tokens = widget.segment.sourceTokens;
+    if (index < 0 || index >= tokens.length || !tokens[index].selectable) {
+      return;
+    }
+    _dragSelecting = false;
+    _debounce?.cancel();
+    _activeRequestId = '';
+    final token = tokens[index];
+    final controller = TextEditingController(text: token.surface)
+      ..selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: token.surface.length,
+      );
+    final l10n = AppLocalizations.of(context)!;
+    final replacement = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.learningEditTokenTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n.learningEditTokenHint),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: Text(l10n.actionSave),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || replacement == null || replacement == token.surface) return;
+    _applyTokenEdit(index, replacement);
+  }
+
+  void _applyTokenEdit(int index, String replacement) {
+    final segment = widget.segment;
+    final tokens = segment.sourceTokens;
+    if (index < 0 || index >= tokens.length) return;
+    final token = tokens[index];
+    if (token.start < 0 ||
+        token.end < token.start ||
+        token.end > segment.sourceText.length) {
+      widget.onError(
+        StateError(AppLocalizations.of(context)!.learningEditOffsetError),
+      );
+      return;
+    }
+    if (segment.originalSourceText.isEmpty) {
+      segment.originalSourceText = segment.sourceText;
+    }
+    final updatedText = segment.sourceText.replaceRange(
+      token.start,
+      token.end,
+      replacement,
+    );
+    final offsetDelta = replacement.length - (token.end - token.start);
+    final updatedTokens = <LearningToken>[];
+    for (var tokenIndex = 0; tokenIndex < tokens.length; tokenIndex++) {
+      final current = tokens[tokenIndex];
+      if (tokenIndex < index) {
+        updatedTokens.add(current);
+      } else if (tokenIndex == index) {
+        if (replacement.isNotEmpty) {
+          updatedTokens.add(
+            current.copyWith(
+              surface: replacement,
+              end: current.start + replacement.length,
+              lemma: replacement,
+              normalized: replacement,
+              reading: '',
+            ),
+          );
+        }
+      } else {
+        updatedTokens.add(
+          current.copyWith(
+            start: current.start + offsetDelta,
+            end: current.end + offsetDelta,
+          ),
+        );
+      }
+    }
+    setState(() {
+      segment.sourceText = updatedText;
+      segment.editedSourceText = updatedText;
+      segment.editedAt = DateTime.now().toUtc().toIso8601String();
+      segment.sourceTokens = updatedTokens;
+      _tokenKeys.clear();
+      _selection = null;
+      _activeLookup = null;
+      _loadingLookup = false;
+      _editDirty = true;
+    });
+  }
+
+  Future<void> _showTokenContextMenu(int index, Offset position) async {
+    final overlay = Overlay.of(context).context.findRenderObject();
+    if (overlay is! RenderBox) return;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx, position.dy, 0, 0),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          value: 'edit',
+          child: Row(
+            children: [
+              const Icon(Icons.edit_rounded, size: 18),
+              const SizedBox(width: 9),
+              Text(AppLocalizations.of(context)!.sessionEdit),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (action == 'edit' && mounted) await _editToken(index);
+  }
+
+  Future<void> _persistEdits() {
+    return _saveFuture ??= _doPersistEdits();
+  }
+
+  Future<void> _doPersistEdits() async {
+    if (!_editDirty) return;
+    try {
+      final saved = await _client.updateTranscriptSegment(
+        sessionId: widget.sessionId,
+        segment: widget.segment,
+      );
+      widget.segment.originalSourceText = saved.originalSourceText;
+      widget.segment.editedSourceText = saved.editedSourceText;
+      widget.segment.editedAt = saved.editedAt;
+    } catch (error) {
+      widget.onError(error);
+    } finally {
+      widget.onDataChanged();
+    }
+  }
+
+  Future<void> _closeDialog() async {
+    if (_closing) return;
+    _closing = true;
+    await _persistEdits();
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    Navigator.pop(context);
   }
 
   LearningLookupSnapshot? _findCachedLookup(
@@ -324,36 +486,42 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    return Material(
-      color: _surface,
-      elevation: 18,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 640,
-          maxHeight: size.height * 0.86,
-          minWidth: size.width >= 680 ? 560 : size.width - 32,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 12),
-              if (_loadingTokens)
-                const LinearProgressIndicator(minHeight: 3)
-              else
-                _buildTokens(),
-              const SizedBox(height: 14),
-              _buildLanguagePicker(),
-              const SizedBox(height: 14),
-              if (_loadingLookup) const LinearProgressIndicator(minHeight: 3),
-              if (!_loadingLookup) _buildLookupBody(),
-            ],
+    return PopScope<void>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_closeDialog());
+      },
+      child: Material(
+        color: _surface,
+        elevation: 18,
+        shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 640,
+            maxHeight: size.height * 0.86,
+            minWidth: size.width >= 680 ? 560 : size.width - 32,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 12),
+                if (_loadingTokens)
+                  const LinearProgressIndicator(minHeight: 3)
+                else
+                  _buildTokens(),
+                const SizedBox(height: 14),
+                _buildLanguagePicker(),
+                const SizedBox(height: 14),
+                if (_loadingLookup) const LinearProgressIndicator(minHeight: 3),
+                if (!_loadingLookup) _buildLookupBody(),
+              ],
+            ),
           ),
         ),
       ),
@@ -381,7 +549,7 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
           ),
         ),
         IconButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => unawaited(_closeDialog()),
           icon: const Icon(Icons.close_rounded),
           color: const Color(0xFF666A78),
         ),
@@ -430,6 +598,9 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
       behavior: HitTestBehavior.opaque,
       onTapDown: (details) => _beginTokenSelection(details.globalPosition),
       onTapUp: (_) => _finishTokenSelection(),
+      onLongPress: () => unawaited(_editToken(index)),
+      onSecondaryTapDown: (details) =>
+          unawaited(_showTokenContextMenu(index, details.globalPosition)),
       onPanStart: (details) {
         if (!_dragSelecting) {
           _beginTokenSelection(details.globalPosition);

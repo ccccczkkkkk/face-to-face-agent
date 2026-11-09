@@ -688,6 +688,24 @@ abstract class AppLocalizations {
   /// **'词句详情'**
   String get learningDetailsTitle;
 
+  /// No description provided for @learningEditTokenTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改转写'**
+  String get learningEditTokenTitle;
+
+  /// No description provided for @learningEditTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入修正后的文字'**
+  String get learningEditTokenHint;
+
+  /// No description provided for @learningEditOffsetError.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个词的位置已与转写不一致，请重新打开详情后再试。'**
+  String get learningEditOffsetError;
+
   /// No description provided for @learningHistoryTitle.
   ///
   /// In zh, this message translates to:

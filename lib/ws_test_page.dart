@@ -210,7 +210,13 @@ class _WsTestPageState extends State<WsTestPage> {
     if (existingIndex != null &&
         existingIndex >= 0 &&
         existingIndex < _jaHistory.length) {
-      _jaHistory[existingIndex] = transcript;
+      final editedSegment = _learningSegments.where(
+        (segment) =>
+            segment.segmentId == normalizedId && segment.editedAt.isNotEmpty,
+      );
+      if (editedSegment.isEmpty) {
+        _jaHistory[existingIndex] = transcript;
+      }
       while (_zhHistory.length <= existingIndex) {
         _zhHistory.add('');
       }
@@ -277,10 +283,12 @@ class _WsTestPageState extends State<WsTestPage> {
     current.timingSource = incoming.timingSource;
     current.boundaryReason = incoming.boundaryReason;
     current.sttTokens = incoming.sttTokens;
-    current.sourceText = incoming.sourceText;
     current.sourceLanguage = incoming.sourceLanguage;
     current.translationLanguage = incoming.translationLanguage;
-    current.sourceTokens = incoming.sourceTokens;
+    if (current.editedAt.isEmpty) {
+      current.sourceText = incoming.sourceText;
+      current.sourceTokens = incoming.sourceTokens;
+    }
   }
 
   void _upsertLearningTranslation(Map<String, dynamic> event) {
@@ -348,6 +356,9 @@ class _WsTestPageState extends State<WsTestPage> {
       allSegments: _learningSegments,
       lookups: _learningLookups,
       onDataChanged: () {
+        if (historyIndex < _jaHistory.length) {
+          _jaHistory[historyIndex] = segment.sourceText;
+        }
         if (mounted) setState(() {});
         _scheduleSessionPersist(delay: Duration.zero);
       },

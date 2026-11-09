@@ -182,6 +182,9 @@
     }
   },
   "learningDetailsTitle": "词句详情",
+  "learningEditTokenTitle": "修改转写",
+  "learningEditTokenHint": "输入修正后的文字",
+  "learningEditOffsetError": "这个词的位置已与转写不一致，请重新打开详情后再试。",
   "learningHistoryTitle": "查词记录",
   "learningExplanationLanguage": "解释语言",
   "learningSelectHint": "选择一个词或连续词组以查看解释。",

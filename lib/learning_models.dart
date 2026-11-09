@@ -19,6 +19,28 @@ class LearningToken {
     this.selectable = true,
   });
 
+  LearningToken copyWith({
+    String? surface,
+    int? start,
+    int? end,
+    String? lemma,
+    String? normalized,
+    String? reading,
+    String? partOfSpeech,
+    bool? selectable,
+  }) {
+    return LearningToken(
+      surface: surface ?? this.surface,
+      start: start ?? this.start,
+      end: end ?? this.end,
+      lemma: lemma ?? this.lemma,
+      normalized: normalized ?? this.normalized,
+      reading: reading ?? this.reading,
+      partOfSpeech: partOfSpeech ?? this.partOfSpeech,
+      selectable: selectable ?? this.selectable,
+    );
+  }
+
   factory LearningToken.fromJson(Map<String, dynamic> json) {
     return LearningToken(
       surface: (json['surface'] ?? '').toString(),
@@ -54,6 +76,9 @@ class LearningSegment {
   String boundaryReason;
   List<Map<String, dynamic>> sttTokens;
   String sourceText;
+  String originalSourceText;
+  String editedSourceText;
+  String editedAt;
   String translationText;
   String sourceLanguage;
   String translationLanguage;
@@ -70,6 +95,9 @@ class LearningSegment {
     this.boundaryReason = '',
     List<Map<String, dynamic>>? sttTokens,
     this.sourceText = '',
+    this.originalSourceText = '',
+    this.editedSourceText = '',
+    this.editedAt = '',
     this.translationText = '',
     this.sourceLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
@@ -94,6 +122,13 @@ class LearningSegment {
           .toString(),
       sttTokens: _maps(json['stt_tokens'] ?? json['sttTokens']),
       sourceText: (json['source_text'] ?? json['sourceText'] ?? '').toString(),
+      originalSourceText:
+          (json['original_source_text'] ?? json['originalSourceText'] ?? '')
+              .toString(),
+      editedSourceText:
+          (json['edited_source_text'] ?? json['editedSourceText'] ?? '')
+              .toString(),
+      editedAt: (json['edited_at'] ?? json['editedAt'] ?? '').toString(),
       translationText:
           (json['translation_text'] ?? json['translationText'] ?? '')
               .toString(),
@@ -138,6 +173,9 @@ class LearningSegment {
     'boundary_reason': boundaryReason,
     'stt_tokens': sttTokens,
     'source_text': sourceText,
+    'original_source_text': originalSourceText,
+    'edited_source_text': editedSourceText,
+    'edited_at': editedAt,
     'translation_text': translationText,
     'source_language': sourceLanguage,
     'translation_language': translationLanguage,

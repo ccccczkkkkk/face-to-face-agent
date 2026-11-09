@@ -182,6 +182,9 @@
     }
   },
   "learningDetailsTitle": "Word and Phrase Details",
+  "learningEditTokenTitle": "Edit transcription",
+  "learningEditTokenHint": "Enter the corrected text",
+  "learningEditOffsetError": "This token no longer matches the transcript. Reopen the details and try again.",
   "learningHistoryTitle": "Lookup history",
   "learningExplanationLanguage": "Explanation language",
   "learningSelectHint": "Select a word or a continuous phrase to view its explanation.",

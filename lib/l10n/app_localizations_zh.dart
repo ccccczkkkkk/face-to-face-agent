@@ -333,6 +333,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learningDetailsTitle => '词句详情';
 
   @override
+  String get learningEditTokenTitle => '修改转写';
+
+  @override
+  String get learningEditTokenHint => '输入修正后的文字';
+
+  @override
+  String get learningEditOffsetError => '这个词的位置已与转写不一致，请重新打开详情后再试。';
+
+  @override
   String get learningHistoryTitle => '查词记录';
 
   @override

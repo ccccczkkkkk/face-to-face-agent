@@ -338,6 +338,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get learningDetailsTitle => '単語・フレーズの詳細';
 
   @override
+  String get learningEditTokenTitle => '転写を修正';
+
+  @override
+  String get learningEditTokenHint => '修正後のテキストを入力';
+
+  @override
+  String get learningEditOffsetError => 'この単語の位置が転写と一致しません。詳細を開き直して再試行してください。';
+
+  @override
   String get learningHistoryTitle => '単語検索履歴';
 
   @override
