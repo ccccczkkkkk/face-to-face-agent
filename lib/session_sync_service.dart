@@ -328,6 +328,16 @@ class SessionSyncService {
                     followupSum + followup.result.toString().length,
               ),
         );
+    final imageTextLength = session.imageLearningPages.fold<int>(
+      0,
+      (sum, page) =>
+          sum +
+          page.regions.fold<int>(
+            0,
+            (regionSum, region) =>
+                regionSum + region.originalText.trim().length,
+          ),
+    );
 
     return session.jaHistory.length * 1000000 +
         session.zhHistory.length * 1000000 +
@@ -335,13 +345,15 @@ class SessionSyncService {
         session.assistHistory.length * 100000 +
         session.learningSegments.length * 1000000 +
         session.learningLookups.length * 100000 +
+        session.imageLearningPages.length * 1000000 +
         session.suggestionHistory.length * 100000 +
         textLength(session.jaHistory) +
         textLength(session.zhHistory) +
         textLength(session.suggestionHistory) +
         summaryTextLength +
         assistTextLength +
-        learningTextLength;
+        learningTextLength +
+        imageTextLength;
   }
 
   static Future<String> _getDeviceId() async {

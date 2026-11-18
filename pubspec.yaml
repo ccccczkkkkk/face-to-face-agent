@@ -46,6 +46,8 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.24
   window_manager: ^0.5.1
   screen_retriever: ^0.2.0
+  google_mlkit_document_scanner: 0.5.0
+  google_mlkit_text_recognition: 0.16.0
 
 dev_dependencies:
   flutter_test:

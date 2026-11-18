@@ -154,6 +154,12 @@ abstract class AppLocalizations {
   /// **'学习模式'**
   String get sessionModeLearning;
 
+  /// No description provided for @sessionModeImageLearning.
+  ///
+  /// In zh, this message translates to:
+  /// **'图像学习'**
+  String get sessionModeImageLearning;
+
   /// No description provided for @createModeTitle.
   ///
   /// In zh, this message translates to:
@@ -171,6 +177,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'实时字幕、连续选词、词典查询并保存语境解释。'**
   String get createLearningDescription;
+
+  /// No description provided for @createImageLearningDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描照片、截图、小说或漫画，点按识别出的文字进行学习。'**
+  String get createImageLearningDescription;
+
+  /// No description provided for @imageLearningEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加第一张图片'**
+  String get imageLearningEmptyTitle;
+
+  /// No description provided for @imageLearningEmptyDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描页面或导入图片。文字识别会在设备本地执行，识别出的每一行都能使用现有的分词和解释工具。'**
+  String get imageLearningEmptyDescription;
+
+  /// No description provided for @imageLearningUnsupportedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'图像扫描暂不可用'**
+  String get imageLearningUnsupportedTitle;
+
+  /// No description provided for @imageLearningUnsupportedDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'ML Kit 文档扫描目前仅支持 Android。'**
+  String get imageLearningUnsupportedDescription;
+
+  /// No description provided for @imageLearningStartScan.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描或导入图片'**
+  String get imageLearningStartScan;
+
+  /// No description provided for @imageLearningAddPages.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加页面'**
+  String get imageLearningAddPages;
+
+  /// No description provided for @imageLearningImageMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'此设备上没有保存该页面图片。'**
+  String get imageLearningImageMissing;
+
+  /// No description provided for @imageLearningScanFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图像识别失败：{reason}'**
+  String imageLearningScanFailed(String reason);
+
+  /// No description provided for @imageLearningPageCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {current} / {total} 页'**
+  String imageLearningPageCount(int current, int total);
 
   /// No description provided for @sessionDeleteConfirm.
   ///

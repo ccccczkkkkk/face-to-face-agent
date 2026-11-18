@@ -1,0 +1,139 @@
+class ImageLearningPoint {
+  const ImageLearningPoint({required this.x, required this.y});
+
+  final double x;
+  final double y;
+
+  factory ImageLearningPoint.fromJson(Map<String, dynamic> json) {
+    return ImageLearningPoint(
+      x: (json['x'] as num?)?.toDouble() ?? 0,
+      y: (json['y'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'x': x, 'y': y};
+}
+
+class ImageTextRegion {
+  const ImageTextRegion({
+    required this.regionId,
+    required this.segmentId,
+    required this.originalText,
+    required this.blockIndex,
+    required this.lineIndex,
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.cornerPoints = const [],
+    this.confidence,
+    this.language = '',
+  });
+
+  final String regionId;
+  final String segmentId;
+  final String originalText;
+  final int blockIndex;
+  final int lineIndex;
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final List<ImageLearningPoint> cornerPoints;
+  final double? confidence;
+  final String language;
+
+  factory ImageTextRegion.fromJson(Map<String, dynamic> json) {
+    final points = json['cornerPoints'];
+    return ImageTextRegion(
+      regionId: (json['regionId'] ?? '').toString(),
+      segmentId: (json['segmentId'] ?? '').toString(),
+      originalText: (json['originalText'] ?? '').toString(),
+      blockIndex: (json['blockIndex'] as num?)?.toInt() ?? 0,
+      lineIndex: (json['lineIndex'] as num?)?.toInt() ?? 0,
+      left: (json['left'] as num?)?.toDouble() ?? 0,
+      top: (json['top'] as num?)?.toDouble() ?? 0,
+      right: (json['right'] as num?)?.toDouble() ?? 0,
+      bottom: (json['bottom'] as num?)?.toDouble() ?? 0,
+      cornerPoints: points is List
+          ? points
+                .whereType<Map>()
+                .map(
+                  (point) => ImageLearningPoint.fromJson(
+                    Map<String, dynamic>.from(point),
+                  ),
+                )
+                .toList()
+          : const [],
+      confidence: (json['confidence'] as num?)?.toDouble(),
+      language: (json['language'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'regionId': regionId,
+    'segmentId': segmentId,
+    'originalText': originalText,
+    'blockIndex': blockIndex,
+    'lineIndex': lineIndex,
+    'left': left,
+    'top': top,
+    'right': right,
+    'bottom': bottom,
+    'cornerPoints': cornerPoints.map((point) => point.toJson()).toList(),
+    'confidence': confidence,
+    'language': language,
+  };
+}
+
+class ImageLearningPageData {
+  const ImageLearningPageData({
+    required this.pageId,
+    required this.imagePath,
+    required this.width,
+    required this.height,
+    required this.sourceLanguage,
+    required this.regions,
+    required this.createdAt,
+  });
+
+  final String pageId;
+  final String imagePath;
+  final int width;
+  final int height;
+  final String sourceLanguage;
+  final List<ImageTextRegion> regions;
+  final String createdAt;
+
+  factory ImageLearningPageData.fromJson(Map<String, dynamic> json) {
+    final regions = json['regions'];
+    return ImageLearningPageData(
+      pageId: (json['pageId'] ?? '').toString(),
+      imagePath: (json['imagePath'] ?? '').toString(),
+      width: (json['width'] as num?)?.toInt() ?? 0,
+      height: (json['height'] as num?)?.toInt() ?? 0,
+      sourceLanguage: (json['sourceLanguage'] ?? 'ja').toString(),
+      regions: regions is List
+          ? regions
+                .whereType<Map>()
+                .map(
+                  (region) => ImageTextRegion.fromJson(
+                    Map<String, dynamic>.from(region),
+                  ),
+                )
+                .toList()
+          : const [],
+      createdAt: (json['createdAt'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'pageId': pageId,
+    'imagePath': imagePath,
+    'width': width,
+    'height': height,
+    'sourceLanguage': sourceLanguage,
+    'regions': regions.map((region) => region.toJson()).toList(),
+    'createdAt': createdAt,
+  };
+}

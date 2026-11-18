@@ -9,9 +9,31 @@
   "sessionDeleteDialogTitle": "会話を削除",
   "sessionModeSubtitle": "字幕モード",
   "sessionModeLearning": "学習モード",
+  "sessionModeImageLearning": "画像学習",
   "createModeTitle": "モードを選択",
   "createSubtitleDescription": "リアルタイム文字起こし、翻訳、要約、会話支援を利用します。",
   "createLearningDescription": "字幕から単語や連続した語句を選び、辞書検索と説明を保存します。",
+  "createImageLearningDescription": "写真、スクリーンショット、小説、漫画を読み取り、認識した文字をタップして学習します。",
+  "imageLearningEmptyTitle": "最初の画像を追加",
+  "imageLearningEmptyDescription": "ページをスキャンするか画像を読み込みます。文字認識は端末上で行われ、検出した各行で既存の単語・フレーズ学習機能を利用できます。",
+  "imageLearningUnsupportedTitle": "画像スキャンを利用できません",
+  "imageLearningUnsupportedDescription": "ML Kit のドキュメントスキャンは現在 Android のみ対応しています。",
+  "imageLearningStartScan": "スキャンまたは画像を読み込む",
+  "imageLearningAddPages": "ページを追加",
+  "imageLearningImageMissing": "この端末にページ画像が保存されていません。",
+  "imageLearningScanFailed": "画像認識に失敗しました：{reason}",
+  "@imageLearningScanFailed": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "imageLearningPageCount": "{current} / {total} ページ",
+  "@imageLearningPageCount": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "sessionDeleteConfirm": "「{title}」を削除しますか？",
   "@sessionDeleteConfirm": {
     "placeholders": {

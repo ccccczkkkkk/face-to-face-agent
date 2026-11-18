@@ -1,8 +1,9 @@
 import 'learning_models.dart';
+import 'image_learning_models.dart';
 
 // `learning` is retained only so older snapshots can still be decoded safely.
 // New and restored sessions use the subtitle workspace with learning tools.
-enum SessionMode { subtitle, learning }
+enum SessionMode { subtitle, learning, image }
 
 enum SessionSyncStatus { synced, pending, failed }
 
@@ -21,11 +22,20 @@ bool _titleEditedByUserFromJson(Map<String, dynamic> json) {
 
   final mode = (json['mode'] ?? 'conversation').toString();
   final title = (json['title'] ?? '').toString().trim();
+  if (mode == 'image') {
+    return !{'', 'Untitled', 'Image Learning', '图像学习', '画像学習'}.contains(title);
+  }
   if (mode == 'learning') {
     return !{'', 'Untitled', 'Learning Mode', '学习模式', '学習モード'}.contains(title);
   }
   if (mode != 'subtitle') return true;
   return !{'', 'Untitled', 'Subtitle Mode', '字幕模式', '字幕モード'}.contains(title);
+}
+
+SessionMode _modeFromJson(dynamic value) {
+  return value?.toString() == SessionMode.image.name
+      ? SessionMode.image
+      : SessionMode.subtitle;
 }
 
 String _stringOrEmpty(dynamic value) => value?.toString() ?? '';
@@ -315,6 +325,7 @@ class ConversationSession {
   List<ConversationAssistTurn> assistHistory;
   List<LearningSegment> learningSegments;
   List<LearningLookupSnapshot> learningLookups;
+  List<ImageLearningPageData> imageLearningPages;
   String transcriptionLanguage;
   String translationLanguage;
   String summaryLanguage;
@@ -341,6 +352,7 @@ class ConversationSession {
     List<ConversationAssistTurn>? assistHistory,
     List<LearningSegment>? learningSegments,
     List<LearningLookupSnapshot>? learningLookups,
+    List<ImageLearningPageData>? imageLearningPages,
     this.transcriptionLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
     this.summaryLanguage = 'source',
@@ -355,7 +367,8 @@ class ConversationSession {
        summaryHistory = summaryHistory ?? [],
        assistHistory = assistHistory ?? [],
        learningSegments = learningSegments ?? [],
-       learningLookups = learningLookups ?? [];
+       learningLookups = learningLookups ?? [],
+       imageLearningPages = imageLearningPages ?? [];
 
   factory ConversationSession.fromJson(Map<String, dynamic> json) {
     final id = _stringOrEmpty(json['id']).trim();
@@ -371,7 +384,7 @@ class ConversationSession {
       titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
       // Retired conversation and learning sessions open in the subtitle workspace.
-      mode: SessionMode.subtitle,
+      mode: _modeFromJson(json['mode']),
       createdAt: _stringOrEmpty(json['createdAt']).isNotEmpty
           ? _stringOrEmpty(json['createdAt'])
           : fallbackTimestamp,
@@ -444,6 +457,14 @@ class ConversationSession {
             ),
           )
           .toList(),
+      imageLearningPages: (json['imageLearningPages'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map(
+            (entry) => ImageLearningPageData.fromJson(
+              Map<String, dynamic>.from(entry),
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -477,6 +498,9 @@ class ConversationSession {
       'learningLookups': learningLookups
           .map((entry) => entry.toJson())
           .toList(),
+      'imageLearningPages': imageLearningPages
+          .map((entry) => entry.toJson())
+          .toList(),
     };
   }
 
@@ -504,6 +528,17 @@ class ConversationSession {
       'Learning Mode',
       '学习模式',
       '学習モード',
+    }.contains(title.trim());
+  }
+
+  bool get hasDefaultImageTitle {
+    if (mode != SessionMode.image) return false;
+    return {
+      '',
+      'Untitled',
+      'Image Learning',
+      '图像学习',
+      '画像学習',
     }.contains(title.trim());
   }
 

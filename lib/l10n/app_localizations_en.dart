@@ -37,6 +37,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionModeLearning => 'Learning Mode';
 
   @override
+  String get sessionModeImageLearning => 'Image Learning';
+
+  @override
   String get createModeTitle => 'Choose a mode';
 
   @override
@@ -46,6 +49,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get createLearningDescription =>
       'Live subtitles with selectable words, dictionary lookup, and saved explanations.';
+
+  @override
+  String get createImageLearningDescription =>
+      'Scan photos, screenshots, books, or comics and tap recognized text to study it.';
+
+  @override
+  String get imageLearningEmptyTitle => 'Add your first image';
+
+  @override
+  String get imageLearningEmptyDescription =>
+      'Scan a page or import an image. Text recognition runs on this device, then each detected line can use the existing word and phrase tools.';
+
+  @override
+  String get imageLearningUnsupportedTitle => 'Image scanning is unavailable';
+
+  @override
+  String get imageLearningUnsupportedDescription =>
+      'ML Kit document scanning is currently available on Android only.';
+
+  @override
+  String get imageLearningStartScan => 'Scan or import image';
+
+  @override
+  String get imageLearningAddPages => 'Add pages';
+
+  @override
+  String get imageLearningImageMissing =>
+      'This page image is not available on this device.';
+
+  @override
+  String imageLearningScanFailed(String reason) {
+    return 'Image recognition failed: $reason';
+  }
+
+  @override
+  String imageLearningPageCount(int current, int total) {
+    return 'Page $current of $total';
+  }
 
   @override
   String sessionDeleteConfirm(Object title) {

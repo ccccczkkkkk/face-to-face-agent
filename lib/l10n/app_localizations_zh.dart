@@ -36,6 +36,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionModeLearning => '学习模式';
 
   @override
+  String get sessionModeImageLearning => '图像学习';
+
+  @override
   String get createModeTitle => '选择模式';
 
   @override
@@ -43,6 +46,41 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get createLearningDescription => '实时字幕、连续选词、词典查询并保存语境解释。';
+
+  @override
+  String get createImageLearningDescription => '扫描照片、截图、小说或漫画，点按识别出的文字进行学习。';
+
+  @override
+  String get imageLearningEmptyTitle => '添加第一张图片';
+
+  @override
+  String get imageLearningEmptyDescription =>
+      '扫描页面或导入图片。文字识别会在设备本地执行，识别出的每一行都能使用现有的分词和解释工具。';
+
+  @override
+  String get imageLearningUnsupportedTitle => '图像扫描暂不可用';
+
+  @override
+  String get imageLearningUnsupportedDescription => 'ML Kit 文档扫描目前仅支持 Android。';
+
+  @override
+  String get imageLearningStartScan => '扫描或导入图片';
+
+  @override
+  String get imageLearningAddPages => '添加页面';
+
+  @override
+  String get imageLearningImageMissing => '此设备上没有保存该页面图片。';
+
+  @override
+  String imageLearningScanFailed(String reason) {
+    return '图像识别失败：$reason';
+  }
+
+  @override
+  String imageLearningPageCount(int current, int total) {
+    return '第 $current / $total 页';
+  }
 
   @override
   String sessionDeleteConfirm(Object title) {

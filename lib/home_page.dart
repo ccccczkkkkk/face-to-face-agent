@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'conversation_session.dart';
+import 'image_learning_page.dart';
 import 'l10n/app_localizations.dart';
 import 'operation_feedback.dart';
 import 'session_sync_service.dart';
@@ -295,19 +296,68 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _createSubtitleSession() async {
-    await _createSession(SessionMode.subtitle);
+  Future<void> _showCreateModeSheet() async {
+    final mode = await showModalBottomSheet<SessionMode>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.createModeTitle,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _CreateModeCard(
+                  icon: Icons.subtitles_outlined,
+                  tint: const Color(0xFF8A4B08),
+                  title: l10n.sessionModeSubtitle,
+                  description: l10n.createSubtitleDescription,
+                  onTap: () => Navigator.pop(context, SessionMode.subtitle),
+                ),
+                const SizedBox(height: 10),
+                _CreateModeCard(
+                  icon: Icons.document_scanner_outlined,
+                  tint: const Color(0xFF706A8C),
+                  title: l10n.sessionModeImageLearning,
+                  description: _isAndroid
+                      ? l10n.createImageLearningDescription
+                      : l10n.imageLearningUnsupportedDescription,
+                  enabled: _isAndroid,
+                  onTap: () => Navigator.pop(context, SessionMode.image),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (mode != null && mounted) await _createSession(mode);
   }
 
   Future<void> _createSession(SessionMode mode) async {
     final l10n = AppLocalizations.of(context)!;
     final session = ConversationSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: l10n.sessionModeSubtitle,
+      title: mode == SessionMode.image
+          ? l10n.sessionModeImageLearning
+          : l10n.sessionModeSubtitle,
       outline: '',
       mode: mode,
     );
     await SessionSyncService.applyModeDefaults(session);
+    if (mode == SessionMode.image && session.transcriptionLanguage == 'auto') {
+      session.transcriptionLanguage = 'ja';
+    }
 
     setState(() {
       _sessions.insert(0, session);
@@ -320,7 +370,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _openSession(ConversationSession session) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => WsTestPage(session: session)),
+      MaterialPageRoute(
+        builder: (_) => session.mode == SessionMode.image
+            ? ImageLearningPage(session: session)
+            : WsTestPage(session: session),
+      ),
     );
 
     if (!mounted) return;
@@ -451,7 +505,7 @@ class _HomePageState extends State<HomePage> {
           ? RefreshIndicator(onRefresh: _refreshSessions, child: sessionList)
           : sessionList,
       floatingActionButton: FloatingActionButton(
-        onPressed: _createSubtitleSession,
+        onPressed: _showCreateModeSheet,
         child: const Icon(Icons.add),
       ),
     );
@@ -488,8 +542,12 @@ class _HomePageState extends State<HomePage> {
                 for (final session in group.sessions) ...[
                   _SessionListCard(
                     session: session,
-                    tint: const Color(0xFF8A4B08),
-                    icon: Icons.subtitles_outlined,
+                    tint: session.mode == SessionMode.image
+                        ? const Color(0xFF706A8C)
+                        : const Color(0xFF8A4B08),
+                    icon: session.mode == SessionMode.image
+                        ? Icons.document_scanner_outlined
+                        : Icons.subtitles_outlined,
                     preview: _sessionPreview(session),
                     onTap: () async {
                       await _openSession(session);
@@ -513,6 +571,81 @@ class _HomePageState extends State<HomePage> {
               ],
             ],
           );
+  }
+}
+
+class _CreateModeCard extends StatelessWidget {
+  const _CreateModeCard({
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.description,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveTint = enabled ? tint : const Color(0xFF9A9CA5);
+    return Material(
+      color: effectiveTint.withValues(alpha: 0.07),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: effectiveTint.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: effectiveTint),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: enabled
+                            ? const Color(0xFF232632)
+                            : const Color(0xFF777A85),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: Color(0xFF70737F),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_rounded, color: effectiveTint),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

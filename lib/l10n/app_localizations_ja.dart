@@ -36,6 +36,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sessionModeLearning => '学習モード';
 
   @override
+  String get sessionModeImageLearning => '画像学習';
+
+  @override
   String get createModeTitle => 'モードを選択';
 
   @override
@@ -43,6 +46,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get createLearningDescription => '字幕から単語や連続した語句を選び、辞書検索と説明を保存します。';
+
+  @override
+  String get createImageLearningDescription =>
+      '写真、スクリーンショット、小説、漫画を読み取り、認識した文字をタップして学習します。';
+
+  @override
+  String get imageLearningEmptyTitle => '最初の画像を追加';
+
+  @override
+  String get imageLearningEmptyDescription =>
+      'ページをスキャンするか画像を読み込みます。文字認識は端末上で行われ、検出した各行で既存の単語・フレーズ学習機能を利用できます。';
+
+  @override
+  String get imageLearningUnsupportedTitle => '画像スキャンを利用できません';
+
+  @override
+  String get imageLearningUnsupportedDescription =>
+      'ML Kit のドキュメントスキャンは現在 Android のみ対応しています。';
+
+  @override
+  String get imageLearningStartScan => 'スキャンまたは画像を読み込む';
+
+  @override
+  String get imageLearningAddPages => 'ページを追加';
+
+  @override
+  String get imageLearningImageMissing => 'この端末にページ画像が保存されていません。';
+
+  @override
+  String imageLearningScanFailed(String reason) {
+    return '画像認識に失敗しました：$reason';
+  }
+
+  @override
+  String imageLearningPageCount(int current, int total) {
+    return '$current / $total ページ';
+  }
 
   @override
   String sessionDeleteConfirm(Object title) {
