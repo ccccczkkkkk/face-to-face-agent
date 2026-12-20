@@ -6,195 +6,206 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import 'conversation_session.dart';
+import 'app_session.dart';
 
 class SessionStorage {
   static const String _legacyJsonFileName = 'sessions.json';
   static const String _dbFileName = 'face_agent.sqlite3';
 
   static Future<void> _queue = Future.value();
+  static Database? _db;
+  static String? _openDbPath;
 
   @visibleForTesting
   static Directory? documentsDirectoryOverride;
 
-  static Future<Directory> get documentsDirectory async =>
-      documentsDirectoryOverride ?? await getApplicationDocumentsDirectory();
-
-  static Future<List<ConversationSession>> loadSessions() {
-    return _runExclusive(() async {
-      final db = await _openDatabase();
-      try {
-        return _readSessions(db);
-      } finally {
-        db.dispose();
-      }
+  @visibleForTesting
+  static Future<void> resetForTest() async {
+    await _runExclusive(() async {
+      _closeDatabase();
     });
   }
 
-  static List<ConversationSession> _readSessions(Database db) {
+  static Future<Directory> get documentsDirectory async =>
+      documentsDirectoryOverride ?? await getApplicationDocumentsDirectory();
+
+  static Future<List<AppSession>> loadSessions() {
+    return _runExclusive(() async {
+      final db = await _getDatabase();
+      return _readSessions(db);
+    });
+  }
+
+  static List<AppSession> _readSessions(Database db) {
     final rows = db.select(
       'SELECT payload_json FROM sessions ORDER BY created_at DESC, updated_at DESC',
     );
-    final sessions = <ConversationSession>[];
+    final sessions = <AppSession>[];
     for (final row in rows) {
-      final payload = row['payload_json'];
-      if (payload is! String || payload.trim().isEmpty) {
-        continue;
-      }
-      try {
-        final decoded = jsonDecode(payload);
-        if (decoded is Map<String, dynamic>) {
-          sessions.add(ConversationSession.fromJson(decoded));
-        } else if (decoded is Map) {
-          sessions.add(
-            ConversationSession.fromJson(
-              decoded.map((key, value) => MapEntry(key.toString(), value)),
-            ),
-          );
-        }
-      } catch (_) {
-        // Keep loading other rows if one old payload is malformed.
-      }
+      final session = _decodeSessionJson(row['payload_json']);
+      if (session != null) sessions.add(session);
     }
     return sessions;
   }
 
+  static AppSession? _decodeSessionJson(dynamic raw) {
+    if (raw is! String || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return _sessionFromDecoded(decoded);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static AppSession? _sessionFromDecoded(dynamic decoded) {
+    try {
+      if (decoded is Map<String, dynamic>) {
+        return AppSession.fromJson(decoded);
+      }
+      if (decoded is Map) {
+        return AppSession.fromJson(
+          decoded.map((key, value) => MapEntry(key.toString(), value)),
+        );
+      }
+    } catch (_) {
+      // Skip malformed legacy rows cleanly.
+    }
+    return null;
+  }
+
   static Future<void> updateSessions(
-    List<ConversationSession> Function(List<ConversationSession>) update,
+    List<AppSession> Function(List<AppSession>) update,
   ) {
     return _runExclusive(() async {
-      final db = await _openDatabase();
+      final db = await _getDatabase();
+      db.execute('BEGIN IMMEDIATE');
       try {
-        db.execute('BEGIN IMMEDIATE');
-        try {
-          final merged = update(_readSessions(db));
-          for (final session in merged) {
-            _upsertSession(db, session);
-          }
-          db.execute('COMMIT');
-        } catch (_) {
-          db.execute('ROLLBACK');
-          rethrow;
+        final merged = update(_readSessions(db));
+        for (final session in merged) {
+          _upsertSession(db, session);
         }
-      } finally {
-        db.dispose();
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    });
+  }
+
+  static Future<void> updateSyncStatuses(
+    List<AppSession> sentSnapshots, {
+    required bool succeeded,
+  }) {
+    if (sentSnapshots.isEmpty) return Future.value();
+    final expectedById = <String, String>{
+      for (final sent in sentSnapshots) sent.id: jsonEncode(sent.toJson()),
+    };
+    return _runExclusive(() async {
+      final db = await _getDatabase();
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        for (final entry in expectedById.entries) {
+          final rows = db.select(
+            'SELECT payload_json FROM sessions WHERE id = ?',
+            [entry.key],
+          );
+          if (rows.isEmpty) continue;
+          final current = _decodeSessionJson(rows.first['payload_json']);
+          if (current == null) continue;
+          // Only acknowledge when no newer local edit happened during upload.
+          if (jsonEncode(current.toJson()) == entry.value) {
+            if (succeeded) {
+              current.markSynced();
+            } else {
+              current.markSyncFailed();
+            }
+            _upsertSession(db, current);
+          }
+        }
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
       }
     });
   }
 
   static Future<void> updateSyncStatus(
-    ConversationSession sent, {
+    AppSession sent, {
     required bool succeeded,
   }) {
-    final id = sent.id;
-    final expected = jsonEncode(sent.toJson());
-    return _runExclusive(() async {
-      final db = await _openDatabase();
-      try {
-        db.execute('BEGIN IMMEDIATE');
-        try {
-          final rows = db.select(
-            'SELECT payload_json FROM sessions WHERE id = ?',
-            [id],
-          );
-          if (rows.isNotEmpty) {
-            final current = ConversationSession.fromJson(
-              jsonDecode(rows.first['payload_json'] as String)
-                  as Map<String, dynamic>,
-            );
-            // A response for an older upload may only acknowledge that snapshot.
-            if (jsonEncode(current.toJson()) == expected) {
-              if (succeeded) {
-                current.markSynced();
-              } else {
-                current.markSyncFailed();
-              }
-              _upsertSession(db, current);
-            }
-          }
-          db.execute('COMMIT');
-        } catch (_) {
-          db.execute('ROLLBACK');
-          rethrow;
-        }
-      } finally {
-        db.dispose();
-      }
-    });
+    return updateSyncStatuses([sent], succeeded: succeeded);
   }
 
-  static Future<void> saveSessions(List<ConversationSession> sessions) {
+  static Future<void> saveSessions(List<AppSession> sessions) {
     final snapshots = sessions
-        .map((session) => ConversationSession.fromJson(session.toJson()))
+        .map((session) => AppSession.fromJson(session.toJson()))
         .toList();
     return _runExclusive(() async {
-      final db = await _openDatabase();
+      final db = await _getDatabase();
+      db.execute('BEGIN IMMEDIATE');
       try {
-        db.execute('BEGIN IMMEDIATE');
-        try {
-          for (final session in snapshots) {
-            _upsertSession(db, session);
-          }
-          db.execute('COMMIT');
-        } catch (_) {
-          db.execute('ROLLBACK');
-          rethrow;
+        for (final session in snapshots) {
+          _upsertSession(db, session);
         }
-      } finally {
-        db.dispose();
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
       }
     });
   }
 
-  static Future<void> saveSession(ConversationSession session) {
-    final snapshot = ConversationSession.fromJson(session.toJson());
+  static Future<void> saveSession(AppSession session) {
+    return saveSessions([session]);
+  }
+
+  static Future<String> loadAppSetting(String key) {
     return _runExclusive(() async {
-      final db = await _openDatabase();
+      final db = await _getDatabase();
+      final rows = db.select(
+        'SELECT value_json FROM app_settings WHERE key = ? LIMIT 1',
+        [key],
+      );
+      if (rows.isEmpty) return '';
+      final raw = rows.first['value_json'];
+      if (raw is! String || raw.trim().isEmpty) return '';
       try {
-        db.execute('BEGIN IMMEDIATE');
-        try {
-          _upsertSession(db, snapshot);
-          db.execute('COMMIT');
-        } catch (_) {
-          db.execute('ROLLBACK');
-          rethrow;
-        }
-      } finally {
-        db.dispose();
+        final decoded = jsonDecode(raw);
+        return decoded is String ? decoded : raw;
+      } catch (_) {
+        return raw;
       }
+    });
+  }
+
+  static Future<void> saveAppSetting(String key, String value) {
+    return _runExclusive(() async {
+      final db = await _getDatabase();
+      _upsertSetting(db, key, jsonEncode(value));
     });
   }
 
   static Future<Map<String, String>> loadModeDefaults(SessionMode mode) {
     return _runExclusive(() async {
-      final db = await _openDatabase();
+      final db = await _getDatabase();
+      final rows = db.select(
+        'SELECT value_json FROM app_settings WHERE key = ? LIMIT 1',
+        [_modeDefaultsKey(mode)],
+      );
+      if (rows.isEmpty) return const <String, String>{};
+      final raw = rows.first['value_json'];
+      if (raw is! String || raw.trim().isEmpty) return const <String, String>{};
       try {
-        final rows = db.select(
-          'SELECT value_json FROM app_settings WHERE key = ? LIMIT 1',
-          [_modeDefaultsKey(mode)],
-        );
-        if (rows.isEmpty) {
-          return const <String, String>{};
-        }
-
-        final raw = rows.first['value_json'];
-        if (raw is! String || raw.trim().isEmpty) {
-          return const <String, String>{};
-        }
-
         final decoded = jsonDecode(raw);
-        if (decoded is! Map) {
-          return const <String, String>{};
-        }
-
+        if (decoded is! Map) return const <String, String>{};
         return {
           for (final entry in decoded.entries)
             entry.key.toString(): entry.value?.toString() ?? '',
         };
       } catch (_) {
         return const <String, String>{};
-      } finally {
-        db.dispose();
       }
     });
   }
@@ -204,26 +215,22 @@ class SessionStorage {
     Map<String, String> defaults,
   ) {
     return _runExclusive(() async {
-      final db = await _openDatabase();
-      try {
-        db.execute(
-          '''
-          INSERT INTO app_settings (key, value_json, updated_at)
-          VALUES (?, ?, ?)
-          ON CONFLICT(key) DO UPDATE SET
-            value_json = excluded.value_json,
-            updated_at = excluded.updated_at
-          ''',
-          [
-            _modeDefaultsKey(mode),
-            jsonEncode(defaults),
-            DateTime.now().toUtc().toIso8601String(),
-          ],
-        );
-      } finally {
-        db.dispose();
-      }
+      final db = await _getDatabase();
+      _upsertSetting(db, _modeDefaultsKey(mode), jsonEncode(defaults));
     });
+  }
+
+  static void _upsertSetting(Database db, String key, String valueJson) {
+    db.execute(
+      '''
+      INSERT INTO app_settings (key, value_json, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        value_json = excluded.value_json,
+        updated_at = excluded.updated_at
+      ''',
+      [key, valueJson, DateTime.now().toUtc().toIso8601String()],
+    );
   }
 
   static Future<T> _runExclusive<T>(Future<T> Function() action) {
@@ -232,12 +239,29 @@ class SessionStorage {
     return next;
   }
 
-  static Future<Database> _openDatabase() async {
+  static Future<Database> _getDatabase() async {
     final file = await _databaseFile();
-    final db = sqlite3.open(file.path);
+    final targetPath = file.path;
+    final existing = _db;
+    if (existing != null && _openDbPath == targetPath && file.existsSync()) {
+      return existing;
+    }
+    _closeDatabase();
+    final db = sqlite3.open(targetPath);
+    db.execute('PRAGMA journal_mode=WAL');
+    db.execute('PRAGMA busy_timeout=5000');
     _initDatabase(db);
     await _migrateLegacyJsonIfNeeded(db);
+    _db = db;
+    _openDbPath = targetPath;
     return db;
+  }
+
+  static void _closeDatabase() {
+    final existing = _db;
+    _db = null;
+    _openDbPath = null;
+    existing?.dispose();
   }
 
   static void _initDatabase(Database db) {
@@ -271,15 +295,11 @@ class SessionStorage {
     final count = existingCount.isEmpty
         ? 0
         : existingCount.first['count'] as int;
-    if (count > 0) {
-      return;
-    }
+    if (count > 0) return;
 
     final legacy = await _legacyJsonFile();
     final sessions = await _loadLegacyJsonSessions(legacy);
-    if (sessions.isEmpty) {
-      return;
-    }
+    if (sessions.isEmpty) return;
 
     db.execute('BEGIN IMMEDIATE');
     try {
@@ -293,39 +313,17 @@ class SessionStorage {
     }
   }
 
-  static Future<List<ConversationSession>> _loadLegacyJsonSessions(
-    File file,
-  ) async {
+  static Future<List<AppSession>> _loadLegacyJsonSessions(File file) async {
     try {
-      if (!await file.exists()) {
-        return [];
-      }
-
+      if (!await file.exists()) return [];
       final content = await file.readAsString();
-      if (content.trim().isEmpty) {
-        return [];
-      }
-
+      if (content.trim().isEmpty) return [];
       final decoded = jsonDecode(content);
-      if (decoded is! List<dynamic>) {
-        return [];
-      }
-
-      final sessions = <ConversationSession>[];
+      if (decoded is! List<dynamic>) return [];
+      final sessions = <AppSession>[];
       for (final entry in decoded) {
-        try {
-          if (entry is Map<String, dynamic>) {
-            sessions.add(ConversationSession.fromJson(entry));
-          } else if (entry is Map) {
-            sessions.add(
-              ConversationSession.fromJson(
-                entry.map((key, value) => MapEntry(key.toString(), value)),
-              ),
-            );
-          }
-        } catch (_) {
-          // Keep the rest of the import even if one old row is malformed.
-        }
+        final session = _sessionFromDecoded(entry);
+        if (session != null) sessions.add(session);
       }
       return sessions;
     } catch (_) {
@@ -333,7 +331,7 @@ class SessionStorage {
     }
   }
 
-  static void _upsertSession(Database db, ConversationSession session) {
+  static void _upsertSession(Database db, AppSession session) {
     final payload = jsonEncode(session.toJson());
     db.execute(
       '''

@@ -9,22 +9,15 @@ class AppConfig {
     }
   }
 
-  static String get wsUrl => wsUrls.isEmpty ? '' : wsUrls.first;
-
   static List<String> get wsUrls {
     return _envUrlList('WS_URLS', fallbackName: 'WS_URL');
-  }
-
-  static String get syncUrl {
-    final urls = syncUrls;
-    return urls.isEmpty ? '' : urls.first;
   }
 
   static List<String> get syncUrls {
     final explicitUrls = _envUrlList(
       'SYNC_URLS',
       fallbackName: 'SYNC_URL',
-    ).map(_trimTrailingSlash).toList();
+    ).map(trimTrailingSlash).toList();
     if (explicitUrls.isNotEmpty) {
       return explicitUrls;
     }
@@ -32,7 +25,7 @@ class AppConfig {
     return wsUrls
         .map(_syncUrlFromWsUrl)
         .where((url) => url.isNotEmpty)
-        .map(_trimTrailingSlash)
+        .map(trimTrailingSlash)
         .toList();
   }
 
@@ -65,7 +58,7 @@ class AppConfig {
       }
     }
 
-    return _trimTrailingSlash(
+    return trimTrailingSlash(
       uri.replace(scheme: scheme, path: path).toString(),
     );
   }
@@ -76,9 +69,7 @@ class AppConfig {
     final uri = Uri.tryParse(raw);
     if (uri == null) return raw;
 
-    final normalizedPath = uri.path.endsWith('/')
-        ? uri.path.substring(0, uri.path.length - 1)
-        : uri.path;
+    final normalizedPath = trimTrailingSlash(uri.path);
 
     var basePath = normalizedPath;
     // Accept previously configured conversation URLs during migration.
@@ -118,7 +109,7 @@ class AppConfig {
     return urls;
   }
 
-  static String _trimTrailingSlash(String value) {
+  static String trimTrailingSlash(String value) {
     if (value.endsWith('/')) {
       return value.substring(0, value.length - 1);
     }

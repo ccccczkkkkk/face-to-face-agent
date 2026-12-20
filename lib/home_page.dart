@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'conversation_session.dart';
+import 'app_session.dart';
 import 'image_learning_page.dart';
 import 'l10n/app_localizations.dart';
 import 'operation_feedback.dart';
 import 'session_sync_service.dart';
 import 'settings_page.dart';
-import 'ws_test_page.dart';
+import 'subtitle_session_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,7 +20,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final List<ConversationSession> _sessions = [];
+  final List<AppSession> _sessions = [];
   Future<void>? _refreshFuture;
   bool _refreshing = false;
   StreamSubscription<SessionSyncFailure>? _syncFailureSubscription;
@@ -89,7 +89,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _replaceSessions(List<ConversationSession> sessions) {
+  void _replaceSessions(List<AppSession> sessions) {
     setState(() {
       _sessions
         ..clear()
@@ -97,8 +97,8 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _mergeSyncedSessionsIntoView(List<ConversationSession> sessions) {
-    final incomingById = <String, ConversationSession>{
+  void _mergeSyncedSessionsIntoView(List<AppSession> sessions) {
+    final incomingById = <String, AppSession>{
       for (final session in sessions) session.id: session,
     };
     final existingIds = _sessions.map((session) => session.id).toSet();
@@ -171,7 +171,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _editSession(ConversationSession session) async {
+  Future<void> _editSession(AppSession session) async {
     final result = await _showSessionEditor(title: session.title);
     if (!mounted || result == null) return;
     final nextTitle = result.trim();
@@ -185,7 +185,7 @@ class _HomePageState extends State<HomePage> {
     await SessionSyncService.saveSession(session);
   }
 
-  Future<void> _deleteSession(ConversationSession session) async {
+  Future<void> _deleteSession(AppSession session) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -216,7 +216,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<void> _showSessionActions(ConversationSession session) async {
+  Future<void> _showSessionActions(AppSession session) async {
     final l10n = AppLocalizations.of(context)!;
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -241,8 +241,11 @@ class _HomePageState extends State<HomePage> {
       },
     );
 
-    if (!mounted || action == null) return;
+    await _handleSessionAction(session, action);
+  }
 
+  Future<void> _handleSessionAction(AppSession session, String? action) async {
+    if (!mounted || action == null) return;
     if (action == 'edit') {
       await _editSession(session);
     } else if (action == 'delete') {
@@ -251,11 +254,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showSessionContextMenu(
-    ConversationSession session,
+    AppSession session,
     Offset globalPosition,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final renderObject = Overlay.of(context).context.findRenderObject();
+    if (renderObject is! RenderBox) return;
+    final overlay = renderObject;
     final action = await showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(
@@ -287,13 +292,7 @@ class _HomePageState extends State<HomePage> {
       ],
     );
 
-    if (!mounted || action == null) return;
-
-    if (action == 'edit') {
-      await _editSession(session);
-    } else if (action == 'delete') {
-      await _deleteSession(session);
-    }
+    await _handleSessionAction(session, action);
   }
 
   Future<void> _showCreateModeSheet() async {
@@ -346,7 +345,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _createSession(SessionMode mode) async {
     final l10n = AppLocalizations.of(context)!;
-    final session = ConversationSession(
+    final session = AppSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: mode == SessionMode.image
           ? l10n.sessionModeImageLearning
@@ -363,17 +362,17 @@ class _HomePageState extends State<HomePage> {
       _sessions.insert(0, session);
     });
     await SessionSyncService.saveSession(session);
-
+    if (!mounted) return;
     await _openSession(session);
   }
 
-  Future<void> _openSession(ConversationSession session) async {
+  Future<void> _openSession(AppSession session) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => session.mode == SessionMode.image
             ? ImageLearningPage(session: session)
-            : WsTestPage(session: session),
+            : SubtitleSessionPage(session: session),
       ),
     );
 
@@ -381,7 +380,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {});
   }
 
-  DateTime _sessionDate(ConversationSession session) {
+  DateTime _sessionDate(AppSession session) {
     final dt = session.createdDate;
     return DateTime(dt.year, dt.month, dt.day);
   }
@@ -404,7 +403,7 @@ class _HomePageState extends State<HomePage> {
     return groups;
   }
 
-  String _sessionPreview(ConversationSession session) {
+  String _sessionPreview(AppSession session) {
     String collapse(String value) =>
         value.replaceAll('\n', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
@@ -651,13 +650,13 @@ class _CreateModeCard extends StatelessWidget {
 
 class _SessionGroup {
   final DateTime date;
-  final List<ConversationSession> sessions;
+  final List<AppSession> sessions;
 
   _SessionGroup({required this.date, required this.sessions});
 }
 
 class _SessionListCard extends StatelessWidget {
-  final ConversationSession session;
+  final AppSession session;
   final Color tint;
   final IconData icon;
   final String preview;

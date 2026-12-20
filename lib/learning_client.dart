@@ -83,7 +83,7 @@ class LearningClient {
   }) async {
     final json = await _request(
       'POST',
-      '/lookups/$lookupId/followups',
+      '/lookups/${Uri.encodeComponent(lookupId)}/followups',
       body: {'prompt_type': promptType, 'prompt_text': promptText},
     );
     return LearningFollowup.fromJson(json);
@@ -111,7 +111,10 @@ class LearningClient {
     ({List<LearningSegment> segments, List<LearningLookupSnapshot> lookups})
   >
   getSession(String sessionId) async {
-    final json = await _request('GET', '/sessions/$sessionId');
+    final json = await _request(
+      'GET',
+      '/sessions/${Uri.encodeComponent(sessionId)}',
+    );
     final segments = (json['segments'] as List? ?? const [])
         .whereType<Map>()
         .map(
@@ -177,11 +180,19 @@ class LearningClient {
                 )
                 .timeout(const Duration(seconds: 90)),
         };
-        final decoded = jsonDecode(response.body);
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          final detail = decoded is Map ? decoded['detail'] : response.body;
+          String detail = response.body;
+          try {
+            final errorBody = jsonDecode(response.body);
+            if (errorBody is Map && errorBody['detail'] != null) {
+              detail = errorBody['detail'].toString();
+            }
+          } catch (_) {
+            // Keep raw body text when error response is not JSON.
+          }
           throw StateError('HTTP ${response.statusCode}: $detail');
         }
+        final decoded = jsonDecode(response.body);
         if (decoded is! Map) {
           throw const FormatException('Learning API returned invalid JSON');
         }

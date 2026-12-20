@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'learning_client.dart';
 import 'learning_models.dart';
+import 'learning_result_view.dart';
 import 'learning_window_controller.dart';
 import 'l10n/app_localizations.dart';
 
@@ -654,22 +655,7 @@ class _LearningWorkspaceState extends State<LearningWorkspace> {
   }
 
   Widget _resultSection(String label, Object? value) {
-    final text = value is List ? value.join('\n') : (value ?? '').toString();
-    if (text.trim().isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF777985)),
-          ),
-          const SizedBox(height: 2),
-          SelectableText(text),
-        ],
-      ),
-    );
+    return LearningResultSection(title: label, value: value);
   }
 
   Widget _followupButton(String type, String label) {
@@ -694,34 +680,7 @@ class _LearningWorkspaceState extends State<LearningWorkspace> {
   }
 
   Widget _followupResult(LearningFollowup followup) {
-    final l10n = AppLocalizations.of(context)!;
-    final title = switch (followup.promptType) {
-      'common_usage' => l10n.learningCommonUsage,
-      'everyday_alternatives' => l10n.learningEverydayAlternatives,
-      'context_grammar' => l10n.learningContextGrammar,
-      _ => followup.promptText,
-    };
-    final answer =
-        (followup.result['answer'] ??
-                followup.result['explanation'] ??
-                followup.result.values.join('\n'))
-            .toString();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDEEF2),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          SelectableText(answer),
-        ],
-      ),
-    );
+    return LearningFollowupCard(followup: followup);
   }
 }
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:face_agent/conversation_session.dart';
+import 'package:face_agent/app_session.dart';
 import 'package:face_agent/l10n/app_localizations_zh.dart';
 import 'package:face_agent/operation_feedback.dart';
 import 'package:face_agent/session_sync_client.dart';
@@ -23,7 +23,7 @@ void main() {
       final conflict = body.contains('skipped');
       await expectLater(
         client.pushSessions(
-          sessions: [ConversationSession(id: 's', title: 's', outline: '')],
+          sessions: [AppSession(id: 's', title: 's', outline: '')],
           deviceId: 'test',
         ),
         throwsA(

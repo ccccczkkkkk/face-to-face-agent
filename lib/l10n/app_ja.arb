@@ -8,11 +8,9 @@
   "sessionEditDialogTitle": "会話を編集",
   "sessionDeleteDialogTitle": "会話を削除",
   "sessionModeSubtitle": "字幕モード",
-  "sessionModeLearning": "学習モード",
   "sessionModeImageLearning": "画像学習",
   "createModeTitle": "モードを選択",
   "createSubtitleDescription": "リアルタイム文字起こし、翻訳、要約、会話支援を利用します。",
-  "createLearningDescription": "字幕から単語や連続した語句を選び、辞書検索と説明を保存します。",
   "createImageLearningDescription": "写真、スクリーンショット、小説、漫画を読み取り、認識した文字をタップして学習します。",
   "imageLearningEmptyTitle": "最初の画像を追加",
   "imageLearningEmptyDescription": "ページをスキャンするか画像を読み込みます。文字認識は端末上で行われ、検出した各行で既存の単語・フレーズ学習機能を利用できます。",
@@ -24,14 +22,20 @@
   "imageLearningScanFailed": "画像認識に失敗しました：{reason}",
   "@imageLearningScanFailed": {
     "placeholders": {
-      "reason": {"type": "String"}
+      "reason": {
+        "type": "String"
+      }
     }
   },
   "imageLearningPageCount": "{current} / {total} ページ",
   "@imageLearningPageCount": {
     "placeholders": {
-      "current": {"type": "int"},
-      "total": {"type": "int"}
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "sessionDeleteConfirm": "「{title}」を削除しますか？",
@@ -43,7 +47,6 @@
   "fieldTitle": "タイトル",
   "actionCancel": "キャンセル",
   "actionSave": "保存",
-  "actionConfirm": "確認",
   "actionDelete": "削除",
   "languageAuto": "自動",
   "languageSystem": "システムに従う",
@@ -58,15 +61,6 @@
   "buttonStopRecording": "録音を停止",
   "recordingModeMicrophone": "マイク",
   "recordingModeSystemAudio": "システム音声",
-  "buttonStartFlutterMic": "Flutter マイクを開始",
-  "buttonStopFlutterMic": "Flutter マイクを停止",
-  "buttonStartSystemAudio": "システム音声を開始",
-  "buttonStopSystemAudio": "システム音声を停止",
-  "buttonStartNativeMic": "ネイティブマイクを開始",
-  "buttonStopNativeMic": "ネイティブマイクを停止",
-  "buttonConnectConfig": "接続して設定を送信",
-  "buttonDisconnect": "切断",
-  "buttonConnectShort": "接続",
   "labelTranscription": "文字起こし",
   "labelTranslation": "翻訳",
   "labelSummary": "内容まとめ",
@@ -77,9 +71,6 @@
   "copyNotesEmpty": "コピーできるノートはまだありません。",
   "copyNotesSuccess": "ノートをクリップボードにコピーしました。",
   "tooltipCopyNotes": "ノートをコピー",
-  "labelDebugLogs": "デバッグログ",
-  "labelSideCaptionMode": "サイド字幕モード",
-  "sideCaptionHint": "ここで文字起こし、翻訳、内容まとめを確認できます。",
   "statusConnected": "接続中 - {mode}",
   "@statusConnected": {
     "placeholders": {
@@ -92,7 +83,6 @@
       "mode": {}
     }
   },
-  "statusRecording": "録音中",
   "androidNotificationConnected": "接続中 - {mode}",
   "@androidNotificationConnected": {
     "placeholders": {
@@ -112,10 +102,7 @@
     }
   },
   "emptyPlaceholder": "まだ内容はありません。",
-  "noLogsYet": "まだログはありません。",
-  "labelImportantEvents": "重要な出来事",
   "tooltipSubtitleContent": "字幕内容",
-  "tooltipImportantEvents": "重要な出来事",
   "microphonePermissionRequired": "録音を開始するにはマイク権限が必要です。",
   "microphonePermissionOpenSettings": "設定を開く",
   "androidSystemAudioUnavailable": "Android のシステム音声取得はまだ利用できません。今はマイクモードを使用してください。",
@@ -125,7 +112,6 @@
   "conversationAssistInputHint": "何を伝えたいですか？",
   "conversationAssistSend": "送信",
   "conversationAssistWaiting": "適切な表現を作成しています…",
-  "conversationAssistConnectionFailed": "会話アシストサービスに接続できませんでした。",
   "conversationAssistRequestFailed": "会話アシストに失敗しました：{message}",
   "@conversationAssistRequestFailed": {
     "placeholders": {

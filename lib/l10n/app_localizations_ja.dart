@@ -33,9 +33,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sessionModeSubtitle => '字幕モード';
 
   @override
-  String get sessionModeLearning => '学習モード';
-
-  @override
   String get sessionModeImageLearning => '画像学習';
 
   @override
@@ -43,9 +40,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get createSubtitleDescription => 'リアルタイム文字起こし、翻訳、要約、会話支援を利用します。';
-
-  @override
-  String get createLearningDescription => '字幕から単語や連続した語句を選び、辞書検索と説明を保存します。';
 
   @override
   String get createImageLearningDescription =>
@@ -99,9 +93,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionSave => '保存';
 
   @override
-  String get actionConfirm => '確認';
-
-  @override
   String get actionDelete => '削除';
 
   @override
@@ -144,33 +135,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordingModeSystemAudio => 'システム音声';
 
   @override
-  String get buttonStartFlutterMic => 'Flutter マイクを開始';
-
-  @override
-  String get buttonStopFlutterMic => 'Flutter マイクを停止';
-
-  @override
-  String get buttonStartSystemAudio => 'システム音声を開始';
-
-  @override
-  String get buttonStopSystemAudio => 'システム音声を停止';
-
-  @override
-  String get buttonStartNativeMic => 'ネイティブマイクを開始';
-
-  @override
-  String get buttonStopNativeMic => 'ネイティブマイクを停止';
-
-  @override
-  String get buttonConnectConfig => '接続して設定を送信';
-
-  @override
-  String get buttonDisconnect => '切断';
-
-  @override
-  String get buttonConnectShort => '接続';
-
-  @override
   String get labelTranscription => '文字起こし';
 
   @override
@@ -202,15 +166,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tooltipCopyNotes => 'ノートをコピー';
 
   @override
-  String get labelDebugLogs => 'デバッグログ';
-
-  @override
-  String get labelSideCaptionMode => 'サイド字幕モード';
-
-  @override
-  String get sideCaptionHint => 'ここで文字起こし、翻訳、内容まとめを確認できます。';
-
-  @override
   String statusConnected(Object mode) {
     return '接続中 - $mode';
   }
@@ -219,9 +174,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String statusReady(Object mode) {
     return '待機中 - $mode';
   }
-
-  @override
-  String get statusRecording => '録音中';
 
   @override
   String androidNotificationConnected(Object mode) {
@@ -242,16 +194,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get emptyPlaceholder => 'まだ内容はありません。';
 
   @override
-  String get noLogsYet => 'まだログはありません。';
-
-  @override
-  String get labelImportantEvents => '重要な出来事';
-
-  @override
   String get tooltipSubtitleContent => '字幕内容';
-
-  @override
-  String get tooltipImportantEvents => '重要な出来事';
 
   @override
   String get microphonePermissionRequired => '録音を開始するにはマイク権限が必要です。';
@@ -280,9 +223,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get conversationAssistWaiting => '適切な表現を作成しています…';
-
-  @override
-  String get conversationAssistConnectionFailed => '会話アシストサービスに接続できませんでした。';
 
   @override
   String conversationAssistRequestFailed(Object message) {

@@ -34,9 +34,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionModeSubtitle => 'Subtitle Mode';
 
   @override
-  String get sessionModeLearning => 'Learning Mode';
-
-  @override
   String get sessionModeImageLearning => 'Image Learning';
 
   @override
@@ -45,10 +42,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get createSubtitleDescription =>
       'Live transcription, translation, summaries, and conversation assistance.';
-
-  @override
-  String get createLearningDescription =>
-      'Live subtitles with selectable words, dictionary lookup, and saved explanations.';
 
   @override
   String get createImageLearningDescription =>
@@ -103,9 +96,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionSave => 'Save';
 
   @override
-  String get actionConfirm => 'Confirm';
-
-  @override
   String get actionDelete => 'Delete';
 
   @override
@@ -148,33 +138,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordingModeSystemAudio => 'System Audio';
 
   @override
-  String get buttonStartFlutterMic => 'Start Flutter Mic';
-
-  @override
-  String get buttonStopFlutterMic => 'Stop Flutter Mic';
-
-  @override
-  String get buttonStartSystemAudio => 'Start System Audio';
-
-  @override
-  String get buttonStopSystemAudio => 'Stop System Audio';
-
-  @override
-  String get buttonStartNativeMic => 'Start Native Mic';
-
-  @override
-  String get buttonStopNativeMic => 'Stop Native Mic';
-
-  @override
-  String get buttonConnectConfig => 'Connect and Send Config';
-
-  @override
-  String get buttonDisconnect => 'Disconnect';
-
-  @override
-  String get buttonConnectShort => 'Connect';
-
-  @override
   String get labelTranscription => 'Transcription';
 
   @override
@@ -207,16 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipCopyNotes => 'Copy notes';
 
   @override
-  String get labelDebugLogs => 'Debug Logs';
-
-  @override
-  String get labelSideCaptionMode => 'Sidebar Subtitle Mode';
-
-  @override
-  String get sideCaptionHint =>
-      'You can review transcription, translation, and summaries here.';
-
-  @override
   String statusConnected(Object mode) {
     return 'Connected - $mode';
   }
@@ -225,9 +178,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String statusReady(Object mode) {
     return 'Ready - $mode';
   }
-
-  @override
-  String get statusRecording => 'Recording';
 
   @override
   String androidNotificationConnected(Object mode) {
@@ -248,16 +198,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyPlaceholder => 'Nothing here yet.';
 
   @override
-  String get noLogsYet => 'No logs yet.';
-
-  @override
-  String get labelImportantEvents => 'Important Events';
-
-  @override
   String get tooltipSubtitleContent => 'Subtitle content';
-
-  @override
-  String get tooltipImportantEvents => 'Important events';
 
   @override
   String get microphonePermissionRequired =>
@@ -288,10 +229,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conversationAssistWaiting => 'Preparing an expression...';
-
-  @override
-  String get conversationAssistConnectionFailed =>
-      'Could not connect to the conversation assist service.';
 
   @override
   String conversationAssistRequestFailed(Object message) {

@@ -12,8 +12,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'app_config.dart';
+import 'app_session.dart';
 import 'audio_native.dart';
-import 'conversation_session.dart';
 import 'learning_history_page.dart';
 import 'learning_sentence_dialog.dart';
 import 'learning_models.dart';
@@ -23,13 +23,13 @@ import 'session_defaults.dart';
 import 'session_sync_service.dart';
 import 'windows_session_sidebar.dart';
 
-class WsTestPage extends StatefulWidget {
-  final ConversationSession session;
+class SubtitleSessionPage extends StatefulWidget {
+  final AppSession session;
 
-  const WsTestPage({super.key, required this.session});
+  const SubtitleSessionPage({super.key, required this.session});
 
   @override
-  State<WsTestPage> createState() => _WsTestPageState();
+  State<SubtitleSessionPage> createState() => _SubtitleSessionPageState();
 }
 
 class _AutoScrollDecision {
@@ -46,7 +46,7 @@ class _AutoScrollDecision {
 
 enum AndroidSubtitleAudioMode { microphone, systemAudioUnavailable }
 
-class _WsTestPageState extends State<WsTestPage> {
+class _SubtitleSessionPageState extends State<SubtitleSessionPage> {
   static const _pageBg = Color(0xFFF3F4F7);
   static const _surfaceSoft = Color(0xFFF8F8FB);
   static const _surfaceMuted = Color(0xFFF0F1F6);
@@ -55,9 +55,9 @@ class _WsTestPageState extends State<WsTestPage> {
   static const _shadowColor = Color(0x14111820);
   WebSocketChannel? _channel;
 
-  final List<String> _logs = [];
   bool _connected = false;
   bool _socketWritable = false;
+  Future<bool>? _connectFuture;
   int _connectionGeneration = 0;
   bool _finishingBeforeExit = false;
   int _finalizeRequestSequence = 0;
@@ -82,7 +82,6 @@ class _WsTestPageState extends State<WsTestPage> {
   String _transcriptionLanguage = 'auto';
   String _translationLanguage = 'zh-Hans';
   String _summaryLanguage = 'source';
-  String _importantEventLanguage = 'source';
   AndroidSubtitleAudioMode _androidSubtitleAudioMode =
       AndroidSubtitleAudioMode.microphone;
   WindowsRecordingMode _windowsRecordingMode =
@@ -135,7 +134,6 @@ class _WsTestPageState extends State<WsTestPage> {
     _transcriptionLanguage = widget.session.transcriptionLanguage;
     _translationLanguage = widget.session.translationLanguage;
     _summaryLanguage = widget.session.summaryLanguage;
-    _importantEventLanguage = widget.session.importantEventLanguage;
     _jaHistory.addAll(widget.session.jaHistory);
     _zhHistory.addAll(widget.session.zhHistory);
     _summaryHistory.addAll(widget.session.summaryHistory);
@@ -193,7 +191,6 @@ class _WsTestPageState extends State<WsTestPage> {
     widget.session.transcriptionLanguage = _transcriptionLanguage;
     widget.session.translationLanguage = _translationLanguage;
     widget.session.summaryLanguage = _summaryLanguage;
-    widget.session.importantEventLanguage = _importantEventLanguage;
     widget.session.windowsRecordingMode = _windowsRecordingMode.name;
     widget.session.androidSubtitleAudioMode = _androidSubtitleAudioMode.name;
   }
@@ -384,24 +381,6 @@ class _WsTestPageState extends State<WsTestPage> {
         .toList();
   }
 
-  List<ImportantEventItem> get _importantEventItems {
-    return _summaryHistory.expand((entry) => entry.items).toList();
-  }
-
-  List<String> get _importantEventCopyItems {
-    return _importantEventItems
-        .map((item) {
-          final text = item.textFor(_importantEventLanguage).trim();
-          if (text.isEmpty) {
-            return '';
-          }
-          final meta = item.metaLine;
-          return meta.isEmpty ? text : '$meta\n$text';
-        })
-        .where((item) => item.isNotEmpty)
-        .toList();
-  }
-
   void _upsertSummary(Map<String, dynamic> obj) {
     final summaries = <String, String>{};
     final rawSummaries = obj['summaries'];
@@ -420,14 +399,7 @@ class _WsTestPageState extends State<WsTestPage> {
       summaries['source'] = fallbackSummary;
     }
 
-    final rawItems = obj['items'];
-    final items = rawItems is List
-        ? rawItems
-              .whereType<Map<String, dynamic>>()
-              .map(ImportantEventItem.fromJson)
-              .toList()
-        : <ImportantEventItem>[];
-    if (summaries.isEmpty && items.isEmpty) {
+    if (summaries.isEmpty) {
       return;
     }
 
@@ -446,7 +418,6 @@ class _WsTestPageState extends State<WsTestPage> {
         type: summaryType,
         summaries: summaries,
         noteSource: noteSource,
-        items: items,
       );
       return;
     }
@@ -457,7 +428,6 @@ class _WsTestPageState extends State<WsTestPage> {
         type: summaryType,
         summaries: summaries,
         noteSource: noteSource,
-        items: items,
       ),
     );
     if (summaryId.isNotEmpty) {
@@ -608,12 +578,9 @@ class _WsTestPageState extends State<WsTestPage> {
   }
 
   void _log(String s) {
-    final line = '${DateTime.now().toIso8601String()}  $s';
-    debugPrint(line);
-    if (!mounted) return;
-    setState(() {
-      _logs.add(line);
-    });
+    if (kDebugMode) {
+      debugPrint('${DateTime.now().toIso8601String()}  $s');
+    }
   }
 
   _AutoScrollDecision _captureAutoScrollDecision() {
@@ -805,7 +772,29 @@ class _WsTestPageState extends State<WsTestPage> {
     );
   }
 
-  Future<bool> _connect() async {
+  Map<String, dynamic> _buildWsConfig() {
+    return <String, dynamic>{
+      'type': 'config',
+      'session_id': widget.session.id,
+      'title': widget.session.title,
+      'title_edited_by_user': widget.session.titleEditedByUser,
+      'mode': SessionMode.subtitle.name,
+      'segment_tracking': true,
+      'capture_id': _activeCaptureId,
+      'transcription_language': _transcriptionLanguage,
+      'translation_language': _translationLanguage,
+      'transcript_history': _jaHistory,
+      'summary_end_index': _summaryEndIndex,
+    };
+  }
+
+  Future<bool> _connect() {
+    return _connectFuture ??= _connectInternal().whenComplete(
+      () => _connectFuture = null,
+    );
+  }
+
+  Future<bool> _connectInternal() async {
     final wsUrls = AppConfig.subtitleWsUrls;
     if (wsUrls.isEmpty) {
       final message = AppLocalizations.of(context)!.connectionAddressMissing;
@@ -828,20 +817,7 @@ class _WsTestPageState extends State<WsTestPage> {
 
         await ch.ready.timeout(const Duration(seconds: 3));
 
-        final cfg = {
-          'type': 'config',
-          'session_id': widget.session.id,
-          'title': widget.session.title,
-          'title_edited_by_user': widget.session.titleEditedByUser,
-          'mode': SessionMode.subtitle.name,
-          'segment_tracking': true,
-          'capture_id': _activeCaptureId,
-          'transcription_language': _transcriptionLanguage,
-          'translation_language': _translationLanguage,
-          'transcript_history': _jaHistory,
-          'summary_end_index': _summaryEndIndex,
-        };
-        ch.sink.add(jsonEncode(cfg));
+        ch.sink.add(jsonEncode(_buildWsConfig()));
         _log('SENT config');
 
         if (mounted) {
@@ -1179,19 +1155,7 @@ class _WsTestPageState extends State<WsTestPage> {
     if (!mounted) return;
     if (_channel != null) _disconnect();
     final l10n = AppLocalizations.of(context)!;
-    final config = <String, dynamic>{
-      'type': 'config',
-      'session_id': widget.session.id,
-      'title': widget.session.title,
-      'title_edited_by_user': widget.session.titleEditedByUser,
-      'mode': SessionMode.subtitle.name,
-      'segment_tracking': true,
-      'capture_id': _activeCaptureId,
-      'transcription_language': _transcriptionLanguage,
-      'translation_language': _translationLanguage,
-      'transcript_history': _jaHistory,
-      'summary_end_index': _summaryEndIndex,
-    };
+    final config = _buildWsConfig();
 
     setState(() {
       _androidBackgroundStarting = true;
@@ -1232,7 +1196,7 @@ class _WsTestPageState extends State<WsTestPage> {
 
     if (_needsAndroidMicrophonePermission) {
       final hasPermission = await _ensureMicrophonePermission();
-      if (!hasPermission) return;
+      if (!hasPermission || !mounted) return;
     }
 
     _activeCaptureId =
@@ -1456,7 +1420,11 @@ class _WsTestPageState extends State<WsTestPage> {
       final usesAndroidService =
           _isAndroidDevice && _androidBackgroundRecording;
       if (!usesAndroidService && (!_socketWritable || _channel == null)) {
-        if (!await _connect()) throw StateError('Server connection failed');
+        final connected = await _connect();
+        if (!connected) {
+          if (mounted) setState(() => _pendingSummaryRequestId = null);
+          return;
+        }
       }
       if (!mounted) return;
       final payload = jsonEncode({
@@ -1558,10 +1526,12 @@ class _WsTestPageState extends State<WsTestPage> {
 
     if (stage == 'stt_connection' && _isPrimaryRecordingOn) {
       if (_isAndroidDevice) {
-        setState(() {
-          _androidBackgroundRecording = false;
-          _androidBackgroundStarting = false;
-        });
+        if (mounted) {
+          setState(() {
+            _androidBackgroundRecording = false;
+            _androidBackgroundStarting = false;
+          });
+        }
         return;
       }
       await _stopLocalCaptureOnly();
@@ -1594,11 +1564,6 @@ class _WsTestPageState extends State<WsTestPage> {
     _scheduleSessionPersistAndRememberModeDefaults();
   }
 
-  void _setImportantEventLanguage(String value) {
-    setState(() => _importantEventLanguage = value);
-    _scheduleSessionPersistAndRememberModeDefaults();
-  }
-
   @override
   void dispose() {
     _socketWritable = false;
@@ -1612,8 +1577,6 @@ class _WsTestPageState extends State<WsTestPage> {
     if (_isWindowsDesktop) {
       unawaited(_nativeRecorder.stopUserMicrophone());
       unawaited(_nativeRecorder.stopRecording());
-    } else if (!_isAndroidDevice) {
-      unawaited(_nativeRecorder.stopRecording());
     }
     _flushSessionPersist();
     _jaScrollController.dispose();
@@ -1622,7 +1585,7 @@ class _WsTestPageState extends State<WsTestPage> {
     _assistScrollController.dispose();
     _assistInputController.dispose();
     _channel?.sink.close();
-    if (!_isAndroidDevice) {
+    if (_isAndroidDevice) {
       unawaited(_clearAndroidStatusNotification());
     }
     super.dispose();
@@ -1644,15 +1607,13 @@ class _WsTestPageState extends State<WsTestPage> {
   final BytesBuilder _userMicPcmBuffer = BytesBuilder(copy: false);
 
   Uint8List _floatToPcm16LE(List<double> samples) {
-    final bytes = BytesBuilder(copy: false);
-    for (final s in samples) {
-      final clamped = s.clamp(-1.0, 1.0);
-      final v = (clamped * 32767.0).round();
-      final lo = v & 0xFF;
-      final hi = (v >> 8) & 0xFF;
-      bytes.add([lo, hi]);
+    final data = ByteData(samples.length * 2);
+    for (int i = 0; i < samples.length; i++) {
+      final clamped = samples[i].clamp(-1.0, 1.0);
+      final value = (clamped * 32767.0).round();
+      data.setInt16(i * 2, value, Endian.little);
     }
-    return bytes.toBytes();
+    return data.buffer.asUint8List();
   }
 
   Uint8List _applyGainPcm16LE(Uint8List pcm, double gain) {
@@ -1840,6 +1801,7 @@ class _WsTestPageState extends State<WsTestPage> {
         cancelOnError: true,
       );
 
+      if (!mounted) return;
       setState(() => _flutterMicOn = true);
       unawaited(_syncAndroidStatusNotification());
       _log('Flutter mic started');
@@ -1852,7 +1814,9 @@ class _WsTestPageState extends State<WsTestPage> {
     try {
       await _flutterMicSub?.cancel();
       _flutterMicSub = null;
-      setState(() => _flutterMicOn = false);
+      if (mounted) {
+        setState(() => _flutterMicOn = false);
+      }
       unawaited(_syncAndroidStatusNotification());
 
       final pcmBytes = _flutterPcmBuffer.toBytes();
@@ -1929,6 +1893,7 @@ class _WsTestPageState extends State<WsTestPage> {
         }
       }
 
+      if (!mounted) return;
       setState(() => _nativeMicOn = true);
       unawaited(_syncAndroidStatusNotification());
       _log('$_nativeCaptureLogLabel started');
@@ -1952,12 +1917,14 @@ class _WsTestPageState extends State<WsTestPage> {
       }
       await _nativeRecorder.stopRecording();
 
-      setState(() {
-        _nativeMicOn = false;
-        if (_isWindowsSubtitleMode) {
-          _localUserMicOn = false;
-        }
-      });
+      if (mounted) {
+        setState(() {
+          _nativeMicOn = false;
+          if (_isWindowsSubtitleMode) {
+            _localUserMicOn = false;
+          }
+        });
+      }
       unawaited(_syncAndroidStatusNotification());
 
       final pcmBytes = _nativePcmBuffer.toBytes();
@@ -1997,10 +1964,14 @@ class _WsTestPageState extends State<WsTestPage> {
         ? _buildWindowsSidebarBody()
         : _buildDefaultBody();
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
         await _finishBeforeLeavingPage();
-        return true;
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
       },
       child: Scaffold(
         backgroundColor: _pageBg,
@@ -2086,7 +2057,6 @@ class _WsTestPageState extends State<WsTestPage> {
                     ),
                   ],
                 ),
-                _buildImportantEventsPage(),
                 _buildConversationAssistPage(),
               ],
             ),
@@ -2101,10 +2071,6 @@ class _WsTestPageState extends State<WsTestPage> {
             NavigationDestination(
               icon: const Icon(Icons.event_note_rounded),
               label: AppLocalizations.of(context)!.tooltipSubtitleContent,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.checklist_sharp),
-              label: AppLocalizations.of(context)!.labelImportantEvents,
             ),
             NavigationDestination(
               icon: const Icon(Icons.forum_rounded),
@@ -2253,13 +2219,12 @@ class _WsTestPageState extends State<WsTestPage> {
         compact: true,
         trailing: _buildReplyTrailing(compact: true),
       ),
-      secondaryPage: _buildImportantEventsPage(),
-      tertiaryPage: _buildConversationAssistPage(),
-      quaternaryPage: LearningHistoryPage(
+      secondaryPage: _buildConversationAssistPage(),
+      tertiaryPage: LearningHistoryPage(
         sessionId: widget.session.id,
         localLookups: _learningLookups,
         revision: _learningHistoryRevision,
-        active: _windowsSidebarPageIndex == 3,
+        active: _windowsSidebarPageIndex == 2,
         onError: (error) {
           if (!mounted) return;
           final l10n = AppLocalizations.of(context)!;
@@ -2560,134 +2525,6 @@ class _WsTestPageState extends State<WsTestPage> {
     );
   }
 
-  Widget _buildImportantEventsPage() {
-    final l10n = AppLocalizations.of(context)!;
-    final items = _importantEventItems;
-    final copyItems = _importantEventCopyItems;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      color: _surfaceSoft,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      shadowColor: _shadowColor,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.labelImportantEvents,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2A2D38),
-                    ),
-                  ),
-                ),
-                _buildLanguageDropdown(
-                  value: _importantEventLanguage,
-                  labels: _summaryLanguageLabels,
-                  compact: true,
-                  onChanged: (value) {
-                    _setImportantEventLanguage(value);
-                  },
-                ),
-                const SizedBox(width: 4),
-                _buildCopyButton(
-                  compact: true,
-                  items: copyItems,
-                  logLabel: 'important events',
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: items.isEmpty
-                  ? Align(
-                      alignment: Alignment.topLeft,
-                      child: Text(
-                        l10n.emptyPlaceholder,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF525664),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        final text = item
-                            .textFor(_importantEventLanguage)
-                            .trim();
-                        final meta = item.metaLine;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: index == items.length - 1
-                                ? _accentSoft
-                                : _surfaceMuted,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                margin: const EdgeInsets.only(top: 6, right: 8),
-                                decoration: const BoxDecoration(
-                                  color: _accentText,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (meta.isNotEmpty) ...[
-                                      Text(
-                                        meta,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: _accentText,
-                                          height: 1.2,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                    ],
-                                    _StableContextSelectableText(
-                                      text,
-                                      key: ValueKey(
-                                        'important-${item.id}-$index',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF262936),
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildCopyButton({
     required bool compact,
     required List<String> items,
@@ -2816,51 +2653,39 @@ class _WsTestPageState extends State<WsTestPage> {
               alignment: Alignment.topLeft,
               child: Text(l10n.emptyPlaceholder),
             )
-          : ListView(
+          : ListView.builder(
               controller: controller,
-              children: [
-                for (int i = 0; i < items.length; i++)
-                  Container(
-                    margin: EdgeInsets.only(bottom: compact ? 6 : 8),
-                    padding: EdgeInsets.all(compact ? 6 : 8),
-                    decoration: BoxDecoration(
-                      color: (!hasCurrent && i == lastIndex)
-                          ? _accentSoft
-                          : _surfaceMuted,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: _StableContextSelectableText(
-                      items[i],
-                      key: ValueKey(
-                        'history-${identityHashCode(controller)}-$i',
-                      ),
-                      style: TextStyle(
-                        color: const Color(0xFF262936),
-                        fontWeight: (!hasCurrent && i == lastIndex)
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                      ),
-                      onTap: onItemTap == null ? null : () => onItemTap(i),
-                    ),
+              itemCount: items.length + (hasCurrent ? 1 : 0),
+              itemBuilder: (context, i) {
+                final isCurrent = hasCurrent && i == items.length;
+                final isHighlighted = isCurrent || (!hasCurrent && i == lastIndex);
+                final text = isCurrent ? currentLine : items[i];
+                return Container(
+                  margin: EdgeInsets.only(bottom: compact ? 6 : 8),
+                  padding: EdgeInsets.all(compact ? 6 : 8),
+                  decoration: BoxDecoration(
+                    color: isHighlighted ? _accentSoft : _surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                if (currentLine.isNotEmpty)
-                  Container(
-                    margin: EdgeInsets.only(bottom: compact ? 6 : 8),
-                    padding: EdgeInsets.all(compact ? 6 : 8),
-                    decoration: BoxDecoration(
-                      color: _accentSoft,
-                      borderRadius: BorderRadius.circular(14),
+                  child: _StableContextSelectableText(
+                    text,
+                    key: ValueKey(
+                      isCurrent
+                          ? 'current-${identityHashCode(controller)}'
+                          : 'history-${identityHashCode(controller)}-$i',
                     ),
-                    child: _StableContextSelectableText(
-                      currentLine,
-                      key: ValueKey('current-${identityHashCode(controller)}'),
-                      style: const TextStyle(
-                        color: _accentText,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    style: TextStyle(
+                      color: isCurrent ? _accentText : const Color(0xFF262936),
+                      fontWeight: isHighlighted
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
+                    onTap: isCurrent || onItemTap == null
+                        ? null
+                        : () => onItemTap(i),
                   ),
-              ],
+                );
+              },
             ),
     );
 

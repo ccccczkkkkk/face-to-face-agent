@@ -148,12 +148,6 @@ abstract class AppLocalizations {
   /// **'字幕模式'**
   String get sessionModeSubtitle;
 
-  /// No description provided for @sessionModeLearning.
-  ///
-  /// In zh, this message translates to:
-  /// **'学习模式'**
-  String get sessionModeLearning;
-
   /// No description provided for @sessionModeImageLearning.
   ///
   /// In zh, this message translates to:
@@ -171,12 +165,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'实时转写、翻译、总结与对话辅助。'**
   String get createSubtitleDescription;
-
-  /// No description provided for @createLearningDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'实时字幕、连续选词、词典查询并保存语境解释。'**
-  String get createLearningDescription;
 
   /// No description provided for @createImageLearningDescription.
   ///
@@ -262,12 +250,6 @@ abstract class AppLocalizations {
   /// **'保存'**
   String get actionSave;
 
-  /// No description provided for @actionConfirm.
-  ///
-  /// In zh, this message translates to:
-  /// **'确认'**
-  String get actionConfirm;
-
   /// No description provided for @actionDelete.
   ///
   /// In zh, this message translates to:
@@ -352,60 +334,6 @@ abstract class AppLocalizations {
   /// **'系统音频'**
   String get recordingModeSystemAudio;
 
-  /// No description provided for @buttonStartFlutterMic.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始 Flutter 麦克风'**
-  String get buttonStartFlutterMic;
-
-  /// No description provided for @buttonStopFlutterMic.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止 Flutter 麦克风'**
-  String get buttonStopFlutterMic;
-
-  /// No description provided for @buttonStartSystemAudio.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始系统音频'**
-  String get buttonStartSystemAudio;
-
-  /// No description provided for @buttonStopSystemAudio.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止系统音频'**
-  String get buttonStopSystemAudio;
-
-  /// No description provided for @buttonStartNativeMic.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始原生麦克风'**
-  String get buttonStartNativeMic;
-
-  /// No description provided for @buttonStopNativeMic.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止原生麦克风'**
-  String get buttonStopNativeMic;
-
-  /// No description provided for @buttonConnectConfig.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接并发送配置'**
-  String get buttonConnectConfig;
-
-  /// No description provided for @buttonDisconnect.
-  ///
-  /// In zh, this message translates to:
-  /// **'断开连接'**
-  String get buttonDisconnect;
-
-  /// No description provided for @buttonConnectShort.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接'**
-  String get buttonConnectShort;
-
   /// No description provided for @labelTranscription.
   ///
   /// In zh, this message translates to:
@@ -466,24 +394,6 @@ abstract class AppLocalizations {
   /// **'复制笔记'**
   String get tooltipCopyNotes;
 
-  /// No description provided for @labelDebugLogs.
-  ///
-  /// In zh, this message translates to:
-  /// **'调试日志'**
-  String get labelDebugLogs;
-
-  /// No description provided for @labelSideCaptionMode.
-  ///
-  /// In zh, this message translates to:
-  /// **'侧边字幕模式'**
-  String get labelSideCaptionMode;
-
-  /// No description provided for @sideCaptionHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'你可以在这里查看转写、翻译和内容总结。'**
-  String get sideCaptionHint;
-
   /// No description provided for @statusConnected.
   ///
   /// In zh, this message translates to:
@@ -495,12 +405,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'待命 - {mode}'**
   String statusReady(Object mode);
-
-  /// No description provided for @statusRecording.
-  ///
-  /// In zh, this message translates to:
-  /// **'录音中'**
-  String get statusRecording;
 
   /// No description provided for @androidNotificationConnected.
   ///
@@ -526,29 +430,11 @@ abstract class AppLocalizations {
   /// **'这里还没有内容。'**
   String get emptyPlaceholder;
 
-  /// No description provided for @noLogsYet.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有日志。'**
-  String get noLogsYet;
-
-  /// No description provided for @labelImportantEvents.
-  ///
-  /// In zh, this message translates to:
-  /// **'重要事件'**
-  String get labelImportantEvents;
-
   /// No description provided for @tooltipSubtitleContent.
   ///
   /// In zh, this message translates to:
   /// **'字幕内容'**
   String get tooltipSubtitleContent;
-
-  /// No description provided for @tooltipImportantEvents.
-  ///
-  /// In zh, this message translates to:
-  /// **'重要事件'**
-  String get tooltipImportantEvents;
 
   /// No description provided for @microphonePermissionRequired.
   ///
@@ -603,12 +489,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在生成合适的表达……'**
   String get conversationAssistWaiting;
-
-  /// No description provided for @conversationAssistConnectionFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法连接对话辅助服务。'**
-  String get conversationAssistConnectionFailed;
 
   /// No description provided for @conversationAssistRequestFailed.
   ///

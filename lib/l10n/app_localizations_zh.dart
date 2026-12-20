@@ -33,9 +33,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionModeSubtitle => '字幕模式';
 
   @override
-  String get sessionModeLearning => '学习模式';
-
-  @override
   String get sessionModeImageLearning => '图像学习';
 
   @override
@@ -43,9 +40,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get createSubtitleDescription => '实时转写、翻译、总结与对话辅助。';
-
-  @override
-  String get createLearningDescription => '实时字幕、连续选词、词典查询并保存语境解释。';
 
   @override
   String get createImageLearningDescription => '扫描照片、截图、小说或漫画，点按识别出的文字进行学习。';
@@ -97,9 +91,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionSave => '保存';
 
   @override
-  String get actionConfirm => '确认';
-
-  @override
   String get actionDelete => '删除';
 
   @override
@@ -142,33 +133,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recordingModeSystemAudio => '系统音频';
 
   @override
-  String get buttonStartFlutterMic => '开始 Flutter 麦克风';
-
-  @override
-  String get buttonStopFlutterMic => '停止 Flutter 麦克风';
-
-  @override
-  String get buttonStartSystemAudio => '开始系统音频';
-
-  @override
-  String get buttonStopSystemAudio => '停止系统音频';
-
-  @override
-  String get buttonStartNativeMic => '开始原生麦克风';
-
-  @override
-  String get buttonStopNativeMic => '停止原生麦克风';
-
-  @override
-  String get buttonConnectConfig => '连接并发送配置';
-
-  @override
-  String get buttonDisconnect => '断开连接';
-
-  @override
-  String get buttonConnectShort => '连接';
-
-  @override
   String get labelTranscription => '转写';
 
   @override
@@ -199,15 +163,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tooltipCopyNotes => '复制笔记';
 
   @override
-  String get labelDebugLogs => '调试日志';
-
-  @override
-  String get labelSideCaptionMode => '侧边字幕模式';
-
-  @override
-  String get sideCaptionHint => '你可以在这里查看转写、翻译和内容总结。';
-
-  @override
   String statusConnected(Object mode) {
     return '已连接 - $mode';
   }
@@ -216,9 +171,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String statusReady(Object mode) {
     return '待命 - $mode';
   }
-
-  @override
-  String get statusRecording => '录音中';
 
   @override
   String androidNotificationConnected(Object mode) {
@@ -239,16 +191,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyPlaceholder => '这里还没有内容。';
 
   @override
-  String get noLogsYet => '还没有日志。';
-
-  @override
-  String get labelImportantEvents => '重要事件';
-
-  @override
   String get tooltipSubtitleContent => '字幕内容';
-
-  @override
-  String get tooltipImportantEvents => '重要事件';
 
   @override
   String get microphonePermissionRequired => '需要麦克风权限才能开始录音。';
@@ -276,9 +219,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get conversationAssistWaiting => '正在生成合适的表达……';
-
-  @override
-  String get conversationAssistConnectionFailed => '无法连接对话辅助服务。';
 
   @override
   String conversationAssistRequestFailed(Object message) {

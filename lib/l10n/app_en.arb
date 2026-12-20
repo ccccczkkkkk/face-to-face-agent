@@ -8,11 +8,9 @@
   "sessionEditDialogTitle": "Edit Session",
   "sessionDeleteDialogTitle": "Delete Session",
   "sessionModeSubtitle": "Subtitle Mode",
-  "sessionModeLearning": "Learning Mode",
   "sessionModeImageLearning": "Image Learning",
   "createModeTitle": "Choose a mode",
   "createSubtitleDescription": "Live transcription, translation, summaries, and conversation assistance.",
-  "createLearningDescription": "Live subtitles with selectable words, dictionary lookup, and saved explanations.",
   "createImageLearningDescription": "Scan photos, screenshots, books, or comics and tap recognized text to study it.",
   "imageLearningEmptyTitle": "Add your first image",
   "imageLearningEmptyDescription": "Scan a page or import an image. Text recognition runs on this device, then each detected line can use the existing word and phrase tools.",
@@ -24,14 +22,20 @@
   "imageLearningScanFailed": "Image recognition failed: {reason}",
   "@imageLearningScanFailed": {
     "placeholders": {
-      "reason": {"type": "String"}
+      "reason": {
+        "type": "String"
+      }
     }
   },
   "imageLearningPageCount": "Page {current} of {total}",
   "@imageLearningPageCount": {
     "placeholders": {
-      "current": {"type": "int"},
-      "total": {"type": "int"}
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "sessionDeleteConfirm": "Delete \"{title}\"?",
@@ -43,7 +47,6 @@
   "fieldTitle": "Title",
   "actionCancel": "Cancel",
   "actionSave": "Save",
-  "actionConfirm": "Confirm",
   "actionDelete": "Delete",
   "languageAuto": "Auto",
   "languageSystem": "Follow System",
@@ -58,15 +61,6 @@
   "buttonStopRecording": "Stop recording",
   "recordingModeMicrophone": "Microphone",
   "recordingModeSystemAudio": "System Audio",
-  "buttonStartFlutterMic": "Start Flutter Mic",
-  "buttonStopFlutterMic": "Stop Flutter Mic",
-  "buttonStartSystemAudio": "Start System Audio",
-  "buttonStopSystemAudio": "Stop System Audio",
-  "buttonStartNativeMic": "Start Native Mic",
-  "buttonStopNativeMic": "Stop Native Mic",
-  "buttonConnectConfig": "Connect and Send Config",
-  "buttonDisconnect": "Disconnect",
-  "buttonConnectShort": "Connect",
   "labelTranscription": "Transcription",
   "labelTranslation": "Translation",
   "labelSummary": "Summary",
@@ -77,9 +71,6 @@
   "copyNotesEmpty": "No notes are available to copy yet.",
   "copyNotesSuccess": "Notes copied to clipboard.",
   "tooltipCopyNotes": "Copy notes",
-  "labelDebugLogs": "Debug Logs",
-  "labelSideCaptionMode": "Sidebar Subtitle Mode",
-  "sideCaptionHint": "You can review transcription, translation, and summaries here.",
   "statusConnected": "Connected - {mode}",
   "@statusConnected": {
     "placeholders": {
@@ -92,7 +83,6 @@
       "mode": {}
     }
   },
-  "statusRecording": "Recording",
   "androidNotificationConnected": "Connected - {mode}",
   "@androidNotificationConnected": {
     "placeholders": {
@@ -112,10 +102,7 @@
     }
   },
   "emptyPlaceholder": "Nothing here yet.",
-  "noLogsYet": "No logs yet.",
-  "labelImportantEvents": "Important Events",
   "tooltipSubtitleContent": "Subtitle content",
-  "tooltipImportantEvents": "Important events",
   "microphonePermissionRequired": "Microphone permission is required to start recording.",
   "microphonePermissionOpenSettings": "Open Settings",
   "androidSystemAudioUnavailable": "Android system audio capture is not available yet. Please use microphone mode for now.",
@@ -125,7 +112,6 @@
   "conversationAssistInputHint": "What would you like to say?",
   "conversationAssistSend": "Send",
   "conversationAssistWaiting": "Preparing an expression...",
-  "conversationAssistConnectionFailed": "Could not connect to the conversation assist service.",
   "conversationAssistRequestFailed": "Conversation assist failed: {message}",
   "@conversationAssistRequestFailed": {
     "placeholders": {

@@ -8,11 +8,9 @@
   "sessionEditDialogTitle": "编辑会话",
   "sessionDeleteDialogTitle": "删除会话",
   "sessionModeSubtitle": "字幕模式",
-  "sessionModeLearning": "学习模式",
   "sessionModeImageLearning": "图像学习",
   "createModeTitle": "选择模式",
   "createSubtitleDescription": "实时转写、翻译、总结与对话辅助。",
-  "createLearningDescription": "实时字幕、连续选词、词典查询并保存语境解释。",
   "createImageLearningDescription": "扫描照片、截图、小说或漫画，点按识别出的文字进行学习。",
   "imageLearningEmptyTitle": "添加第一张图片",
   "imageLearningEmptyDescription": "扫描页面或导入图片。文字识别会在设备本地执行，识别出的每一行都能使用现有的分词和解释工具。",
@@ -24,14 +22,20 @@
   "imageLearningScanFailed": "图像识别失败：{reason}",
   "@imageLearningScanFailed": {
     "placeholders": {
-      "reason": {"type": "String"}
+      "reason": {
+        "type": "String"
+      }
     }
   },
   "imageLearningPageCount": "第 {current} / {total} 页",
   "@imageLearningPageCount": {
     "placeholders": {
-      "current": {"type": "int"},
-      "total": {"type": "int"}
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "sessionDeleteConfirm": "确定要删除“{title}”吗？",
@@ -43,7 +47,6 @@
   "fieldTitle": "标题",
   "actionCancel": "取消",
   "actionSave": "保存",
-  "actionConfirm": "确认",
   "actionDelete": "删除",
   "languageAuto": "自动",
   "languageSystem": "跟随系统",
@@ -58,15 +61,6 @@
   "buttonStopRecording": "停止录音",
   "recordingModeMicrophone": "麦克风",
   "recordingModeSystemAudio": "系统音频",
-  "buttonStartFlutterMic": "开始 Flutter 麦克风",
-  "buttonStopFlutterMic": "停止 Flutter 麦克风",
-  "buttonStartSystemAudio": "开始系统音频",
-  "buttonStopSystemAudio": "停止系统音频",
-  "buttonStartNativeMic": "开始原生麦克风",
-  "buttonStopNativeMic": "停止原生麦克风",
-  "buttonConnectConfig": "连接并发送配置",
-  "buttonDisconnect": "断开连接",
-  "buttonConnectShort": "连接",
   "labelTranscription": "转写",
   "labelTranslation": "翻译",
   "labelSummary": "内容总结",
@@ -77,9 +71,6 @@
   "copyNotesEmpty": "还没有可复制的笔记内容。",
   "copyNotesSuccess": "笔记已复制到剪切板。",
   "tooltipCopyNotes": "复制笔记",
-  "labelDebugLogs": "调试日志",
-  "labelSideCaptionMode": "侧边字幕模式",
-  "sideCaptionHint": "你可以在这里查看转写、翻译和内容总结。",
   "statusConnected": "已连接 - {mode}",
   "@statusConnected": {
     "placeholders": {
@@ -92,7 +83,6 @@
       "mode": {}
     }
   },
-  "statusRecording": "录音中",
   "androidNotificationConnected": "已连接 - {mode}",
   "@androidNotificationConnected": {
     "placeholders": {
@@ -112,10 +102,7 @@
     }
   },
   "emptyPlaceholder": "这里还没有内容。",
-  "noLogsYet": "还没有日志。",
-  "labelImportantEvents": "重要事件",
   "tooltipSubtitleContent": "字幕内容",
-  "tooltipImportantEvents": "重要事件",
   "microphonePermissionRequired": "需要麦克风权限才能开始录音。",
   "microphonePermissionOpenSettings": "打开设置",
   "androidSystemAudioUnavailable": "Android 系统音频采集暂不可用，请先使用麦克风模式。",
@@ -125,7 +112,6 @@
   "conversationAssistInputHint": "你想表达什么？",
   "conversationAssistSend": "发送",
   "conversationAssistWaiting": "正在生成合适的表达……",
-  "conversationAssistConnectionFailed": "无法连接对话辅助服务。",
   "conversationAssistRequestFailed": "对话辅助请求失败：{message}",
   "@conversationAssistRequestFailed": {
     "placeholders": {

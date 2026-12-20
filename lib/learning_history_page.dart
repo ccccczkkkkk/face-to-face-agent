@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'learning_client.dart';
 import 'learning_models.dart';
+import 'learning_result_view.dart';
 import 'l10n/app_localizations.dart';
 
 class LearningHistoryPage extends StatefulWidget {
@@ -35,6 +36,7 @@ class _LearningHistoryPageState extends State<LearningHistoryPage> {
   final LearningClient _client = LearningClient();
   List<LearningStudyItem> _items = const [];
   bool _loading = true;
+  int _loadSequence = 0;
 
   @override
   void initState() {
@@ -62,11 +64,12 @@ class _LearningHistoryPageState extends State<LearningHistoryPage> {
   }
 
   Future<void> _load() async {
+    final sequence = ++_loadSequence;
     if (mounted) setState(() => _loading = true);
     final local = _localItems();
     try {
       final remote = await _client.getStudyItems(sessionId: widget.sessionId);
-      if (!mounted) return;
+      if (!mounted || sequence != _loadSequence) return;
       final merged = <String, LearningStudyItem>{
         for (final item in remote) item.entryId: item,
       };
@@ -75,11 +78,13 @@ class _LearningHistoryPageState extends State<LearningHistoryPage> {
       }
       setState(() => _items = merged.values.toList());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || sequence != _loadSequence) return;
       setState(() => _items = local);
       if (local.isEmpty) widget.onError(error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && sequence == _loadSequence) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -126,7 +131,7 @@ class _LearningHistoryPageState extends State<LearningHistoryPage> {
             .toList();
         if (sessionLookups.isNotEmpty) lookups = sessionLookups;
       } catch (error) {
-        if (lookups.isEmpty) widget.onError(error);
+        if (mounted && lookups.isEmpty) widget.onError(error);
       }
     }
     if (!mounted || lookups.isEmpty) return;
@@ -267,7 +272,6 @@ class _SavedLearningLookupDialog extends StatelessWidget {
   final LearningLookupSnapshot lookup;
 
   static const _surface = Color(0xFFF8F8FB);
-  static const _surfaceMuted = Color(0xFFEDEEF2);
   static const _accentSoft = Color(0xFFDCD9EC);
   static const _accentText = Color(0xFF67627F);
 
@@ -346,7 +350,7 @@ class _SavedLearningLookupDialog extends StatelessWidget {
                   lookup.result['usage_note'],
                 ),
                 for (final followup in lookup.followups)
-                  _followupResult(context, followup),
+                  LearningFollowupCard(followup: followup),
               ],
             ),
           ),
@@ -356,65 +360,6 @@ class _SavedLearningLookupDialog extends StatelessWidget {
   }
 
   Widget _resultSection(String title, Object? value) {
-    final text = value is Iterable
-        ? value.map((item) => item.toString()).join('\n')
-        : value?.toString() ?? '';
-    if (text.trim().isEmpty) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _surfaceMuted,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _accentText,
-            ),
-          ),
-          const SizedBox(height: 4),
-          SelectableText(text, style: const TextStyle(height: 1.4)),
-        ],
-      ),
-    );
-  }
-
-  Widget _followupResult(BuildContext context, LearningFollowup followup) {
-    final l10n = AppLocalizations.of(context)!;
-    final title = switch (followup.promptType) {
-      'common_usage' => l10n.learningCommonUsage,
-      'everyday_alternatives' => l10n.learningEverydayAlternatives,
-      'context_grammar' => l10n.learningContextGrammar,
-      _ => followup.promptText,
-    };
-    final answer =
-        (followup.result['answer'] ??
-                followup.result['explanation'] ??
-                followup.result.values.join('\n'))
-            .toString();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _surfaceMuted,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          SelectableText(answer),
-        ],
-      ),
-    );
+    return LearningResultSection(title: title, value: value);
   }
 }

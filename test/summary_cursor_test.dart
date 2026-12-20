@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:face_agent/conversation_session.dart';
+import 'package:face_agent/app_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Retired conversation history survives subtitle migration', () {
-    final legacy = ConversationSession.fromJson({
+    final legacy = AppSession.fromJson({
       'id': 'legacy_conversation',
       'mode': 'conversation',
       'title': 'Practice',
@@ -14,7 +14,7 @@ void main() {
       'zhHistory': ['original translation'],
       'suggestionHistory': ['original suggestion'],
     });
-    final restored = ConversationSession.fromJson(
+    final restored = AppSession.fromJson(
       jsonDecode(jsonEncode(legacy.toJson())) as Map<String, dynamic>,
     );
     expect(restored.mode, SessionMode.subtitle);
@@ -30,7 +30,7 @@ void main() {
   });
 
   test('Legacy sessions load without a summary cursor', () {
-    final session = ConversationSession.fromJson({
+    final session = AppSession.fromJson({
       'id': 'old_session',
       'mode': 'subtitle',
       'jaHistory': ['old final'],
@@ -40,7 +40,7 @@ void main() {
   });
 
   test('Summary cursor survives the persisted session snapshot', () {
-    final session = ConversationSession(
+    final session = AppSession(
       id: 's',
       title: 'Notes',
       outline: '',
@@ -48,7 +48,7 @@ void main() {
       jaHistory: ['first', 'second', 'not summarized yet'],
       summaryEndIndex: 2,
     );
-    final restored = ConversationSession.fromJson(
+    final restored = AppSession.fromJson(
       jsonDecode(jsonEncode(session.toJson())) as Map<String, dynamic>,
     );
     expect(restored.summaryEndIndex, 2);

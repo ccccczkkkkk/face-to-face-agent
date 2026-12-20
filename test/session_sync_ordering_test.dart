@@ -3,18 +3,19 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:face_agent/conversation_session.dart';
+import 'package:face_agent/app_session.dart';
+import 'package:face_agent/image_learning_models.dart';
 import 'package:face_agent/session_storage.dart';
 import 'package:face_agent/session_sync_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/open.dart';
 
-ConversationSession session(
+AppSession session(
   String id, {
   String? created,
   bool synced = false,
-}) => ConversationSession(
+}) => AppSession(
   id: id,
   title: id,
   outline: '',
@@ -51,6 +52,8 @@ void main() {
   });
 
   tearDown(() async {
+    SessionSyncService.resetForTest();
+    await SessionStorage.resetForTest();
     SessionStorage.documentsDirectoryOverride = null;
     await temp.delete(recursive: true);
   });
@@ -78,7 +81,7 @@ void main() {
       final original = session('edited', synced: true);
       final removed = session('removed', synced: true);
       await SessionStorage.saveSessions([original, removed]);
-      final remoteRemoved = ConversationSession.fromJson(removed.toJson());
+      final remoteRemoved = AppSession.fromJson(removed.toJson());
       remoteRemoved.jaHistory.add('server has more content');
       final remotePayload = jsonEncode({
         'sessions': [
@@ -105,7 +108,7 @@ void main() {
       try {
         final pulling = SessionSyncService.loadSessions();
         await entered.future.timeout(const Duration(seconds: 5));
-        final edited = ConversationSession.fromJson(original.toJson())
+        final edited = AppSession.fromJson(original.toJson())
           ..title = 'Edited while downloading'
           ..titleEditedByUser = true;
         edited.jaHistory.add('second');
@@ -173,6 +176,113 @@ void main() {
       },
     );
   }
+
+  test(
+    'Incremental sync passes since cursor, syncs deletes and images',
+    () async {
+      final imageFile = File('${temp.path}/local_page.jpg');
+      await imageFile.writeAsBytes([0xFF, 0xD8, 0x01, 0x02]);
+      final localImage = AppSession(
+        id: 'img_session',
+        title: 'Image',
+        outline: '',
+        mode: SessionMode.image,
+        createdAt: '2026-09-01T00:00:00Z',
+        updatedAt: '2026-09-01T00:00:00Z',
+        imageLearningPages: [
+          ImageLearningPageData(
+            pageId: 'p1',
+            imagePath: imageFile.path,
+            width: 100,
+            height: 100,
+            sourceLanguage: 'ja',
+            regions: const [],
+            createdAt: '2026-09-01T00:00:00Z',
+          ),
+        ],
+      );
+      final deletedLocal = session('deleted_local', synced: true)
+        ..markDeleted();
+      await SessionStorage.saveSessions([localImage, deletedLocal]);
+
+      final uploadedMediaPaths = <String>[];
+      final pushedIds = <String>[];
+      final seenSince = <String?>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      dotenv.testLoad(fileInput: 'SYNC_URL=http://127.0.0.1:${server.port}');
+      server.listen((request) async {
+        if (request.method == 'GET' && request.uri.path == '/sync/sessions') {
+          seenSince.add(request.uri.queryParameters['since']);
+          final remoteDeleted = session('remote_deleted', synced: true)
+            ..deletedAt = '2026-09-02T00:00:00Z'
+            ..updatedAt = '2026-09-02T00:00:00Z';
+          final remoteWithImage = AppSession(
+            id: 'remote_img',
+            title: 'Remote Image',
+            outline: '',
+            mode: SessionMode.image,
+            createdAt: '2026-09-02T00:00:00Z',
+            updatedAt: '2026-09-02T00:00:00Z',
+            imageLearningPages: const [
+              ImageLearningPageData(
+                pageId: 'rp1',
+                imagePath: '/other/device/rp1.jpg',
+                width: 200,
+                height: 200,
+                sourceLanguage: 'ja',
+                regions: [],
+                createdAt: '2026-09-02T00:00:00Z',
+                imageUploaded: true,
+              ),
+            ],
+          );
+          request.response.write(
+            jsonEncode({
+              'server_time': '2026-09-02T00:05:00Z',
+              'sessions': [remoteDeleted.toJson(), remoteWithImage.toJson()],
+            }),
+          );
+        } else if (request.method == 'GET' &&
+            request.uri.path == '/sync/media/remote_img/rp1') {
+          request.response.add([0xFF, 0xD8, 0x09, 0x08]);
+        } else if (request.method == 'PUT' &&
+            request.uri.path.startsWith('/sync/media/')) {
+          uploadedMediaPaths.add(request.uri.path);
+          await request.drain<void>();
+          request.response.write('{"status":"ok"}');
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/sync/sessions') {
+          final body = jsonDecode(await utf8.decoder.bind(request).join());
+          for (final item in (body['sessions'] as List)) {
+            pushedIds.add((item as Map)['id'] as String);
+          }
+          request.response.write('{"status":"ok"}');
+        } else {
+          request.response.statusCode = 404;
+        }
+        await request.response.close();
+      });
+
+      try {
+        await SessionStorage.saveSession(session('remote_deleted', synced: true));
+        final visible = await SessionSyncService.loadSessions();
+        await SessionSyncService.pushPending();
+        await SessionSyncService.loadSessions();
+
+        expect(seenSince, [null, '2026-09-02T00:05:00Z']);
+        expect(uploadedMediaPaths, ['/sync/media/img_session/p1']);
+        expect(pushedIds, containsAll(['img_session', 'deleted_local']));
+        expect(visible.map((e) => e.id), isNot(contains('remote_deleted')));
+        final downloaded = visible.firstWhere((e) => e.id == 'remote_img');
+        expect(
+          File(downloaded.imageLearningPages.single.imagePath).readAsBytesSync(),
+          [0xFF, 0xD8, 0x09, 0x08],
+        );
+      } finally {
+        await server.close(force: true);
+      }
+    },
+  );
 
   test(
     'Matching acknowledgements update only sync state; saves freeze input',

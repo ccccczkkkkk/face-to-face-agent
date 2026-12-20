@@ -16,7 +16,6 @@ class WindowsSessionSidebar extends StatelessWidget {
   final Widget replyCard;
   final Widget? secondaryPage;
   final Widget? tertiaryPage;
-  final Widget? quaternaryPage;
 
   const WindowsSessionSidebar({
     super.key,
@@ -33,7 +32,6 @@ class WindowsSessionSidebar extends StatelessWidget {
     required this.replyCard,
     this.secondaryPage,
     this.tertiaryPage,
-    this.quaternaryPage,
   });
 
   @override
@@ -110,7 +108,6 @@ class WindowsSessionSidebar extends StatelessWidget {
                             _buildMainPage(),
                             secondaryPage ?? const SizedBox.shrink(),
                             tertiaryPage ?? const SizedBox.shrink(),
-                            quaternaryPage ?? const SizedBox.shrink(),
                           ],
                         ),
                       ),
@@ -185,24 +182,17 @@ class _PageRail extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _PageRailButton(
-            icon: Icons.checklist_sharp,
-            tooltip: l10n.tooltipImportantEvents,
+            icon: Icons.forum_rounded,
+            tooltip: l10n.tooltipConversationAssist,
             selected: selectedIndex == 1,
             onTap: () => onSelected?.call(1),
           ),
           const SizedBox(height: 6),
           _PageRailButton(
-            icon: Icons.forum_rounded,
-            tooltip: l10n.tooltipConversationAssist,
-            selected: selectedIndex == 2,
-            onTap: () => onSelected?.call(2),
-          ),
-          const SizedBox(height: 6),
-          _PageRailButton(
             icon: Icons.translate_rounded,
             tooltip: l10n.learningHistoryTitle,
-            selected: selectedIndex == 3,
-            onTap: () => onSelected?.call(3),
+            selected: selectedIndex == 2,
+            onTap: () => onSelected?.call(2),
           ),
           const Spacer(),
           Container(width: 22, height: 1, color: const Color(0xFFD9DAE2)),

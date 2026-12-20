@@ -1,11 +1,11 @@
-import 'package:face_agent/conversation_session.dart';
+import 'package:face_agent/app_session.dart';
 import 'package:face_agent/image_learning_models.dart';
 import 'package:face_agent/learning_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('learning session round-trips structured data', () {
-    final session = ConversationSession(
+    final session = AppSession(
       id: '1700000000000',
       title: 'Learning Mode',
       outline: '',
@@ -35,14 +35,14 @@ void main() {
       ],
     );
 
-    final restored = ConversationSession.fromJson(session.toJson());
+    final restored = AppSession.fromJson(session.toJson());
     expect(restored.mode, SessionMode.subtitle);
     expect(restored.learningSegments.single.sourceText, '日本語です。');
     expect(restored.learningLookups.single.result['translation'], '日语');
   });
 
   test('image learning session round-trips page regions', () {
-    final session = ConversationSession(
+    final session = AppSession(
       id: '1700000000002',
       title: 'Image Learning',
       outline: '',
@@ -72,7 +72,7 @@ void main() {
       ],
     );
 
-    final restored = ConversationSession.fromJson(session.toJson());
+    final restored = AppSession.fromJson(session.toJson());
     expect(restored.mode, SessionMode.image);
     expect(
       restored.imageLearningPages.single.regions.single.segmentId,
@@ -81,7 +81,7 @@ void main() {
   });
 
   test('retired conversation mode still migrates to subtitle', () {
-    final restored = ConversationSession.fromJson({
+    final restored = AppSession.fromJson({
       'id': '1700000000001',
       'title': 'Legacy',
       'outline': '',

@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'image_learning_models.dart';
+import 'session_storage.dart';
 
 class ImageLearningService {
   bool get isSupported => !kIsWeb && Platform.isAndroid;
@@ -59,7 +59,7 @@ class ImageLearningService {
     }
     final timestamp = DateTime.now().microsecondsSinceEpoch;
     final pageId = 'img_${sessionId}_${timestamp}_$pageIndex';
-    final documents = await getApplicationDocumentsDirectory();
+    final documents = await SessionStorage.documentsDirectory;
     final directory = Directory(
       '${documents.path}${Platform.pathSeparator}FaceAgentMedia'
       '${Platform.pathSeparator}$sessionId',

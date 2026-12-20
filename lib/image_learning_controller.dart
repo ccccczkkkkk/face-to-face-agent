@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'conversation_session.dart';
+import 'app_session.dart';
 import 'image_learning_models.dart';
 import 'image_learning_service.dart';
 import 'learning_models.dart';
@@ -14,7 +14,7 @@ class ImageLearningController extends ChangeNotifier {
     ImageLearningService? service,
   }) : _service = service ?? ImageLearningService();
 
-  final ConversationSession session;
+  final AppSession session;
   final ImageLearningService _service;
 
   bool _loading = false;

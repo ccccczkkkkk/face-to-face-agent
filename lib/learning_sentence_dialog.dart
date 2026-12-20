@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'learning_client.dart';
 import 'learning_models.dart';
+import 'learning_result_view.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> showLearningSentenceDialog({
@@ -221,29 +222,33 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
         extentOffset: token.surface.length,
       );
     final l10n = AppLocalizations.of(context)!;
-    final replacement = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.learningEditTokenTitle),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: l10n.learningEditTokenHint),
-          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+    final String? replacement;
+    try {
+      replacement = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.learningEditTokenTitle),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: l10n.learningEditTokenHint),
+            onSubmitted: (value) => Navigator.pop(dialogContext, value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.actionCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: Text(l10n.actionSave),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.actionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: Text(l10n.actionSave),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+      );
+    } finally {
+      controller.dispose();
+    }
     if (!mounted || replacement == null || replacement == token.surface) return;
     _applyTokenEdit(index, replacement);
   }
@@ -348,10 +353,12 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
       widget.segment.originalSourceText = saved.originalSourceText;
       widget.segment.editedSourceText = saved.editedSourceText;
       widget.segment.editedAt = saved.editedAt;
+      _editDirty = false;
     } catch (error) {
-      widget.onError(error);
+      _saveFuture = null;
+      if (mounted) widget.onError(error);
     } finally {
-      widget.onDataChanged();
+      if (mounted) widget.onDataChanged();
     }
   }
 
@@ -732,40 +739,14 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
           ],
         ),
         const SizedBox(height: 10),
-        for (final followup in lookup.followups) _followupResult(followup),
+        for (final followup in lookup.followups)
+          LearningFollowupCard(followup: followup),
       ],
     );
   }
 
   Widget _resultSection(String title, Object? value) {
-    final text = value is Iterable
-        ? value.map((item) => item.toString()).join('\n')
-        : value?.toString() ?? '';
-    if (text.trim().isEmpty) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _surfaceMuted,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _accentText,
-            ),
-          ),
-          const SizedBox(height: 4),
-          SelectableText(text, style: const TextStyle(height: 1.4)),
-        ],
-      ),
-    );
+    return LearningResultSection(title: title, value: value);
   }
 
   Widget _followupButton(String type, String label) {
@@ -787,38 +768,6 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
       onPressed: existing || pending
           ? null
           : () => unawaited(_requestFollowup(type)),
-    );
-  }
-
-  Widget _followupResult(LearningFollowup followup) {
-    final l10n = AppLocalizations.of(context)!;
-    final title = switch (followup.promptType) {
-      'common_usage' => l10n.learningCommonUsage,
-      'everyday_alternatives' => l10n.learningEverydayAlternatives,
-      'context_grammar' => l10n.learningContextGrammar,
-      _ => followup.promptText,
-    };
-    final answer =
-        (followup.result['answer'] ??
-                followup.result['explanation'] ??
-                followup.result.values.join('\n'))
-            .toString();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _surfaceMuted,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          SelectableText(answer),
-        ],
-      ),
     );
   }
 }

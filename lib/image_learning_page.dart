@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'conversation_session.dart';
+import 'app_session.dart';
 import 'image_learning_controller.dart';
 import 'image_learning_models.dart';
 import 'l10n/app_localizations.dart';
@@ -14,7 +14,7 @@ import 'operation_feedback.dart';
 class ImageLearningPage extends StatefulWidget {
   const ImageLearningPage({super.key, required this.session});
 
-  final ConversationSession session;
+  final AppSession session;
 
   @override
   State<ImageLearningPage> createState() => _ImageLearningPageState();
@@ -242,12 +242,12 @@ class _ImagePageCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = File(page.imagePath);
-    if (!file.existsSync()) {
+    if (page.imagePath.trim().isEmpty) {
       return Center(
         child: Text(AppLocalizations.of(context)!.imageLearningImageMissing),
       );
     }
+    final file = File(page.imagePath);
     return LayoutBuilder(
       builder: (context, constraints) {
         final imageWidth = math.max(1, page.width).toDouble();
@@ -268,7 +268,15 @@ class _ImagePageCanvas extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(file, fit: BoxFit.fill),
+                  Image.file(
+                    file,
+                    fit: BoxFit.fill,
+                    errorBuilder: (context, _, _) => Center(
+                      child: Text(
+                        AppLocalizations.of(context)!.imageLearningImageMissing,
+                      ),
+                    ),
+                  ),
                   for (final region in page.regions)
                     Positioned(
                       left: region.left * width,

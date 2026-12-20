@@ -95,6 +95,7 @@ class ImageLearningPageData {
     required this.sourceLanguage,
     required this.regions,
     required this.createdAt,
+    this.imageUploaded = false,
   });
 
   final String pageId;
@@ -104,6 +105,20 @@ class ImageLearningPageData {
   final String sourceLanguage;
   final List<ImageTextRegion> regions;
   final String createdAt;
+  final bool imageUploaded;
+
+  ImageLearningPageData copyWith({String? imagePath, bool? imageUploaded}) {
+    return ImageLearningPageData(
+      pageId: pageId,
+      imagePath: imagePath ?? this.imagePath,
+      width: width,
+      height: height,
+      sourceLanguage: sourceLanguage,
+      regions: regions,
+      createdAt: createdAt,
+      imageUploaded: imageUploaded ?? this.imageUploaded,
+    );
+  }
 
   factory ImageLearningPageData.fromJson(Map<String, dynamic> json) {
     final regions = json['regions'];
@@ -124,6 +139,7 @@ class ImageLearningPageData {
                 .toList()
           : const [],
       createdAt: (json['createdAt'] ?? '').toString(),
+      imageUploaded: json['imageUploaded'] == true,
     );
   }
 
@@ -135,5 +151,6 @@ class ImageLearningPageData {
     'sourceLanguage': sourceLanguage,
     'regions': regions.map((region) => region.toJson()).toList(),
     'createdAt': createdAt,
+    'imageUploaded': imageUploaded,
   };
 }

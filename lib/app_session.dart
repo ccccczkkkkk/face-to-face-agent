@@ -1,5 +1,5 @@
-import 'learning_models.dart';
 import 'image_learning_models.dart';
+import 'learning_models.dart';
 
 // `learning` is retained only so older snapshots can still be decoded safely.
 // New and restored sessions use the subtitle workspace with learning tools.
@@ -7,7 +7,7 @@ enum SessionMode { subtitle, learning, image }
 
 enum SessionSyncStatus { synced, pending, failed }
 
-int compareSessionOrder(ConversationSession a, ConversationSession b) {
+int compareSessionOrder(AppSession a, AppSession b) {
   final created = b.createdDate.compareTo(a.createdDate);
   if (created != 0) return created;
   final changed = b.changedDate.compareTo(a.changedDate);
@@ -48,9 +48,7 @@ String _timestampFromSessionId(String id) {
 
 SessionSyncStatus _syncStatusFromJson(dynamic value) {
   final raw = value?.toString().trim() ?? '';
-  if (raw.isEmpty) {
-    return SessionSyncStatus.pending;
-  }
+  if (raw.isEmpty) return SessionSyncStatus.pending;
   return switch (raw) {
     'pending' => SessionSyncStatus.pending,
     'failed' => SessionSyncStatus.failed,
@@ -58,102 +56,18 @@ SessionSyncStatus _syncStatusFromJson(dynamic value) {
   };
 }
 
-class ImportantEventItem {
-  String id;
-  String kind;
-  String priority;
-  String urgency;
-  Map<String, String> texts;
-
-  ImportantEventItem({
-    required this.id,
-    required this.kind,
-    required this.priority,
-    required this.urgency,
-    required Map<String, String> texts,
-  }) : texts = Map.of(texts);
-
-  factory ImportantEventItem.fromJson(Map<String, dynamic> json) {
-    final texts = <String, String>{};
-    for (final key in const ['source', 'en', 'zh-Hans', 'zh', 'ja']) {
-      final value = json[key]?.toString().trim() ?? '';
-      if (value.isNotEmpty) {
-        texts[key] = value;
-      }
-    }
-
-    return ImportantEventItem(
-      id: (json['item_id'] ?? json['id'] ?? '').toString(),
-      kind: (json['kind'] ?? '').toString(),
-      priority: (json['priority'] ?? '').toString(),
-      urgency: (json['urgency'] ?? '').toString(),
-      texts: texts,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'item_id': id,
-      'kind': kind,
-      'priority': priority,
-      'urgency': urgency,
-      ...texts,
-    };
-  }
-
-  String textFor(String language) {
-    final direct = texts[language];
-    if (direct != null && direct.isNotEmpty) {
-      return direct;
-    }
-
-    if (language == 'zh-Hans') {
-      final zh = texts['zh'];
-      if (zh != null && zh.isNotEmpty) {
-        return zh;
-      }
-    }
-
-    for (final key in const ['source', 'en', 'zh-Hans', 'zh', 'ja']) {
-      final value = texts[key];
-      if (value != null && value.isNotEmpty) {
-        return value;
-      }
-    }
-
-    for (final value in texts.values) {
-      if (value.isNotEmpty) {
-        return value;
-      }
-    }
-
-    return '';
-  }
-
-  String get metaLine {
-    return [
-      if (kind.trim().isNotEmpty) kind.trim(),
-      if (priority.trim().isNotEmpty) priority.trim(),
-      if (urgency.trim().isNotEmpty) urgency.trim(),
-    ].join(' / ');
-  }
-}
-
 class SummaryEntry {
   String id;
   String type;
   Map<String, String> summaries;
   String noteSource;
-  List<ImportantEventItem> items;
 
   SummaryEntry({
     required this.id,
     required this.type,
     required Map<String, String> summaries,
     this.noteSource = '',
-    List<ImportantEventItem>? items,
-  }) : summaries = Map.of(summaries),
-       items = items ?? [];
+  }) : summaries = Map.of(summaries);
 
   factory SummaryEntry.fromJson(Map<String, dynamic> json) {
     final rawSummaries = json['summaries'];
@@ -173,20 +87,11 @@ class SummaryEntry {
       summaries['source'] = fallbackSummary;
     }
 
-    final rawItems = json['items'];
-    final items = rawItems is List
-        ? rawItems
-              .whereType<Map<String, dynamic>>()
-              .map(ImportantEventItem.fromJson)
-              .toList()
-        : <ImportantEventItem>[];
-
     return SummaryEntry(
       id: (json['summary_id'] ?? json['id'] ?? '').toString(),
       type: (json['summary_type'] ?? json['type'] ?? 'chunk').toString(),
       summaries: summaries,
       noteSource: (json['note_source'] ?? '').toString(),
-      items: items,
     );
   }
 
@@ -196,34 +101,25 @@ class SummaryEntry {
       'summary_type': type,
       'summaries': summaries,
       'note_source': noteSource,
-      'items': items.map((entry) => entry.toJson()).toList(),
     };
   }
 
   String textFor(String language) {
     final direct = summaries[language];
-    if (direct != null && direct.isNotEmpty) {
-      return direct;
-    }
+    if (direct != null && direct.isNotEmpty) return direct;
 
     if (language == 'zh-Hans') {
       final zh = summaries['zh'];
-      if (zh != null && zh.isNotEmpty) {
-        return zh;
-      }
+      if (zh != null && zh.isNotEmpty) return zh;
     }
 
-    for (final key in const ['source', 'en', 'zh-Hans']) {
+    for (final key in const ['source', 'en', 'zh-Hans', 'zh', 'ja']) {
       final value = summaries[key];
-      if (value != null && value.isNotEmpty) {
-        return value;
-      }
+      if (value != null && value.isNotEmpty) return value;
     }
 
     for (final value in summaries.values) {
-      if (value.isNotEmpty) {
-        return value;
-      }
+      if (value.isNotEmpty) return value;
     }
 
     return '';
@@ -286,8 +182,12 @@ class ConversationAssistTurn {
       error: _stringOrEmpty(json['error']),
       expressions: rawExpressions is List
           ? rawExpressions
-                .whereType<Map<String, dynamic>>()
-                .map(ConversationAssistExpression.fromJson)
+                .whereType<Map>()
+                .map(
+                  (entry) => ConversationAssistExpression.fromJson(
+                    Map<String, dynamic>.from(entry),
+                  ),
+                )
                 .toList()
           : <ConversationAssistExpression>[],
     );
@@ -305,7 +205,7 @@ class ConversationAssistTurn {
   }
 }
 
-class ConversationSession {
+class AppSession {
   String id;
   String title;
   bool titleEditedByUser;
@@ -329,11 +229,10 @@ class ConversationSession {
   String transcriptionLanguage;
   String translationLanguage;
   String summaryLanguage;
-  String importantEventLanguage;
   String windowsRecordingMode;
   String androidSubtitleAudioMode;
 
-  ConversationSession({
+  AppSession({
     required this.id,
     required this.title,
     this.titleEditedByUser = false,
@@ -356,7 +255,6 @@ class ConversationSession {
     this.transcriptionLanguage = 'auto',
     this.translationLanguage = 'zh-Hans',
     this.summaryLanguage = 'source',
-    this.importantEventLanguage = 'source',
     this.windowsRecordingMode = '',
     this.androidSubtitleAudioMode = '',
   }) : createdAt = createdAt ?? _timestampFromSessionId(id),
@@ -370,20 +268,19 @@ class ConversationSession {
        learningLookups = learningLookups ?? [],
        imageLearningPages = imageLearningPages ?? [];
 
-  factory ConversationSession.fromJson(Map<String, dynamic> json) {
+  factory AppSession.fromJson(Map<String, dynamic> json) {
     final id = _stringOrEmpty(json['id']).trim();
     if (id.isEmpty) {
-      throw ArgumentError('ConversationSession.id is required');
+      throw ArgumentError('AppSession.id is required');
     }
     final fallbackTimestamp = _timestampFromSessionId(id);
-    return ConversationSession(
+    return AppSession(
       id: id,
       title: _stringOrEmpty(json['title']).isNotEmpty
           ? _stringOrEmpty(json['title'])
           : 'Untitled',
       titleEditedByUser: _titleEditedByUserFromJson(json),
       outline: _stringOrEmpty(json['outline']),
-      // Retired conversation and learning sessions open in the subtitle workspace.
       mode: _modeFromJson(json['mode']),
       createdAt: _stringOrEmpty(json['createdAt']).isNotEmpty
           ? _stringOrEmpty(json['createdAt'])
@@ -409,19 +306,18 @@ class ConversationSession {
           .toString(),
       summaryLanguage: (json['summaryLanguage'] ?? 'source').toString(),
       summaryEndIndex: (json['summaryEndIndex'] as num?)?.toInt() ?? -1,
-      importantEventLanguage: (json['importantEventLanguage'] ?? 'source')
-          .toString(),
       windowsRecordingMode: (json['windowsRecordingMode'] ?? '').toString(),
       androidSubtitleAudioMode: (json['androidSubtitleAudioMode'] ?? '')
           .toString(),
       summaryHistory: () {
         final structured = (json['summaryHistory'] as List<dynamic>? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(SummaryEntry.fromJson)
+            .whereType<Map>()
+            .map(
+              (entry) =>
+                  SummaryEntry.fromJson(Map<String, dynamic>.from(entry)),
+            )
             .toList();
-        if (structured.isNotEmpty) {
-          return structured;
-        }
+        if (structured.isNotEmpty) return structured;
 
         final legacySummaries =
             (json['suggestionHistory'] as List<dynamic>? ?? [])
@@ -439,8 +335,12 @@ class ConversationSession {
         ];
       }(),
       assistHistory: (json['assistHistory'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(ConversationAssistTurn.fromJson)
+          .whereType<Map>()
+          .map(
+            (entry) => ConversationAssistTurn.fromJson(
+              Map<String, dynamic>.from(entry),
+            ),
+          )
           .toList(),
       learningSegments: (json['learningSegments'] as List<dynamic>? ?? [])
           .whereType<Map>()
@@ -486,7 +386,6 @@ class ConversationSession {
       'transcriptionLanguage': transcriptionLanguage,
       'translationLanguage': translationLanguage,
       'summaryLanguage': summaryLanguage,
-      'importantEventLanguage': importantEventLanguage,
       'windowsRecordingMode': windowsRecordingMode,
       'androidSubtitleAudioMode': androidSubtitleAudioMode,
       'summaryHistory': summaryHistory.map((entry) => entry.toJson()).toList(),
@@ -506,42 +405,6 @@ class ConversationSession {
 
   bool get isDeleted => deletedAt.trim().isNotEmpty;
 
-  bool get hasDefaultSubtitleTitle {
-    if (mode != SessionMode.subtitle) return false;
-    return {
-      '',
-      'Untitled',
-      'Subtitle Mode',
-      '字幕模式',
-      '字幕モード',
-      'Learning Mode',
-      '学习模式',
-      '学習モード',
-    }.contains(title.trim());
-  }
-
-  bool get hasDefaultLearningTitle {
-    if (mode != SessionMode.learning) return false;
-    return {
-      '',
-      'Untitled',
-      'Learning Mode',
-      '学习模式',
-      '学習モード',
-    }.contains(title.trim());
-  }
-
-  bool get hasDefaultImageTitle {
-    if (mode != SessionMode.image) return false;
-    return {
-      '',
-      'Untitled',
-      'Image Learning',
-      '图像学习',
-      '画像学習',
-    }.contains(title.trim());
-  }
-
   DateTime get createdDate => _parseIsoOrFallback(createdAt, id);
 
   DateTime get updatedDate => _parseIsoOrFallback(updatedAt, id);
@@ -555,9 +418,7 @@ class ConversationSession {
 
   void markChanged() {
     updatedAt = _nowIso();
-    if (!isDeleted) {
-      deletedAt = '';
-    }
+    if (!isDeleted) deletedAt = '';
     syncStatus = SessionSyncStatus.pending;
   }
 
@@ -582,12 +443,12 @@ class ConversationSession {
 
 DateTime _parseIsoOrFallback(String value, String id) {
   final parsed = DateTime.tryParse(value);
-  if (parsed != null) return parsed.toLocal();
+  if (parsed != null) return parsed.toUtc();
 
   final millis = int.tryParse(id);
   if (millis != null) {
-    return DateTime.fromMillisecondsSinceEpoch(millis);
+    return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
   }
 
-  return DateTime.now();
+  return DateTime.now().toUtc();
 }
