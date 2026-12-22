@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'image_learning_models.dart';
 
-const int _softMaxChars = 280;
-const int _hardMaxChars = 360;
-const int _softMaxLines = 8;
-const int _hardMaxLines = 10;
+const int _softMaxChars = 220;
+const int _hardMaxChars = 320;
+const int _softMaxLines = 6;
+const int _hardMaxLines = 8;
 
 final RegExp _cjkCharPattern = RegExp(
   r'[\u2e80-\u2eff\u3000-\u303f\u3040-\u309f\u30a0-\u30ff'
@@ -51,7 +51,10 @@ List<ImageTextRegion> groupRegionsForDisplay(
   return groupRegionsIntoParagraphs(raw, sourceLanguage: page.sourceLanguage);
 }
 
-/// Groups line-level ML Kit regions by their native [ImageTextRegion.blockIndex].
+/// Groups line-level ML Kit regions within their native
+/// [ImageTextRegion.blockIndex] boundaries, applying geometric paragraph
+/// splitting and soft/hard caps inside each block so oversized ML Kit
+/// TextBlocks stay compact and comparable to Windows OCR.
 List<ImageTextRegion> groupRegionsByBlockIndex(
   List<ImageTextRegion> regions, {
   String sourceLanguage = '',
@@ -73,13 +76,31 @@ List<ImageTextRegion> groupRegionsByBlockIndex(
     if (members.length == 1) {
       result.add(members.first);
     } else {
-      result.add(
-        _mergeGroup(
-          members,
-          blockIndex: blockIndex,
-          sourceLanguage: sourceLanguage,
-        ),
+      // Never merge across native ML Kit blockIndex boundaries, but still
+      // split oversized blocks on gaps, indents, font changes, and caps.
+      final subGroups = groupRegionsIntoParagraphs(
+        members,
+        sourceLanguage: sourceLanguage,
       );
+      for (var subIndex = 0; subIndex < subGroups.length; subIndex++) {
+        final chunk = subGroups[subIndex];
+        result.add(
+          ImageTextRegion(
+            regionId: chunk.regionId,
+            segmentId: chunk.segmentId,
+            originalText: chunk.originalText,
+            blockIndex: blockIndex,
+            lineIndex: subIndex,
+            left: chunk.left,
+            top: chunk.top,
+            right: chunk.right,
+            bottom: chunk.bottom,
+            cornerPoints: chunk.cornerPoints,
+            confidence: chunk.confidence,
+            language: chunk.language,
+          ),
+        );
+      }
     }
   }
   return result;

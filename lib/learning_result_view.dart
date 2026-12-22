@@ -6,6 +6,26 @@ import 'learning_models.dart';
 const Color _kLearningSurfaceMuted = Color(0xFFF0F1F6);
 const Color _kLearningAccentText = Color(0xFF67627F);
 
+/// Shared compact spacing and typography for Big-Bang token chips across
+/// both the image/sentence dialog and the desktop learning workspace.
+class LearningTokenChipStyle {
+  const LearningTokenChipStyle._();
+
+  static const double wrapSpacing = 3;
+  static const double wrapRunSpacing = 4;
+  static const double fontSize = 14;
+  static const double lineHeight = 1.25;
+  static const EdgeInsets chipPadding = EdgeInsets.symmetric(
+    horizontal: 5,
+    vertical: 2,
+  );
+  static const EdgeInsets punctuationPadding = EdgeInsets.symmetric(
+    horizontal: 1,
+    vertical: 2,
+  );
+  static final BorderRadius chipBorderRadius = BorderRadius.circular(6);
+}
+
 class LearningResultSection extends StatelessWidget {
   const LearningResultSection({
     super.key,

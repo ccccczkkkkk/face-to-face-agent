@@ -465,6 +465,113 @@ void main() {
       expect(grouped[0].originalText, 'あいうえお');
       expect(grouped[1].originalText, 'かきく');
     });
+
+    test(
+      'splits oversized single ML Kit block while preserving blockIndex boundaries',
+      () {
+        // 12 lines inside native blockIndex 0: sentence ends at line 5 (6th line),
+        // then a separate paragraph inside blockIndex 1 sits immediately below.
+        final regions = [
+          for (var i = 0; i < 10; i++)
+            _region(
+              id: 'p1_b0_l$i',
+              text: i == 5
+                  ? 'ここで最初の段落が綺麗に終わる。'
+                  : 'これは非常に長い日本語ブロックの$i行目です',
+              left: 0.10,
+              top: 0.04 + i * 0.045,
+              right: 0.88,
+              bottom: 0.07 + i * 0.045,
+              blockIndex: 0,
+              lineIndex: i,
+            ),
+          _region(
+            id: 'p1_b1_l0',
+            text: '別ブロックの短い文章。',
+            left: 0.10,
+            top: 0.50,
+            right: 0.65,
+            bottom: 0.53,
+            blockIndex: 1,
+            lineIndex: 0,
+          ),
+        ];
+        final page = _page(
+          ocrEngine: 'local',
+          sourceLanguage: 'ja',
+          regions: regions,
+        );
+
+        final grouped = groupRegionsForDisplay(
+          page,
+          groupParagraphs: true,
+          isAndroid: true,
+        );
+        // Oversized block 0 splits into 2 chunks (lines 0..5, lines 6..9),
+        // and block 1 stays strictly separate.
+        expect(grouped.length, 3);
+        expect(grouped[0].blockIndex, 0);
+        expect(grouped[0].lineIndex, 0);
+        expect(grouped[0].originalText.endsWith('綺麗に終わる。'), isTrue);
+        expect(grouped[1].blockIndex, 0);
+        expect(grouped[1].lineIndex, 1);
+        expect(grouped[1].originalText, startsWith('これは非常に長い日本語ブロックの6行目です'));
+        expect(grouped[2].blockIndex, 1);
+        expect(grouped[2].originalText, '別ブロックの短い文章。');
+        expect(grouped[2].regionId, 'p1_b1_l0');
+
+        // Line mode still returns all 11 raw lines without re-running OCR.
+        final raw = groupRegionsForDisplay(
+          page,
+          groupParagraphs: false,
+          isAndroid: true,
+        );
+        expect(raw.length, 11);
+      },
+    );
+
+    test(
+      'splits single ML Kit block on internal blank gap',
+      () {
+        final page = _page(
+          ocrEngine: 'local',
+          sourceLanguage: 'ja',
+          regions: [
+            _region(
+              id: 'p1_b0_l0',
+              text: '前半の段落。',
+              left: 0.10,
+              top: 0.10,
+              right: 0.70,
+              bottom: 0.14,
+              blockIndex: 0,
+              lineIndex: 0,
+            ),
+            _region(
+              id: 'p1_b0_l1',
+              text: '空白後の後半段落。',
+              left: 0.10,
+              top: 0.22, // gap = 0.08 = 2.0 * s (> 1.2 * s)
+              right: 0.75,
+              bottom: 0.26,
+              blockIndex: 0,
+              lineIndex: 1,
+            ),
+          ],
+        );
+
+        final grouped = groupRegionsForDisplay(
+          page,
+          groupParagraphs: true,
+          isAndroid: true,
+        );
+        expect(grouped.length, 2);
+        expect(grouped[0].blockIndex, 0);
+        expect(grouped[1].blockIndex, 0);
+        expect(grouped[0].originalText, '前半の段落。');
+        expect(grouped[1].originalText, '空白後の後半段落。');
+      },
+    );
   });
 
   group('joinOcrLines', () {

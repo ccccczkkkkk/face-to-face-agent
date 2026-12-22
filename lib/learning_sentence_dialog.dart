@@ -574,8 +574,9 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
     }
     _ensureTokenKeys(tokens.length);
     return Wrap(
-      spacing: 5,
-      runSpacing: 6,
+      spacing: LearningTokenChipStyle.wrapSpacing,
+      runSpacing: LearningTokenChipStyle.wrapRunSpacing,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (var index = 0; index < tokens.length; index++)
           _tokenChip(index, tokens[index]),
@@ -590,15 +591,30 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
         index >= selection.firstIndex &&
         index <= selection.lastIndex;
     if (!token.selectable) {
+      if (token.surface.trim().isEmpty) {
+        // Keep a keyed zero-width spacer so sourceTokens indices remain 1:1
+        // while Wrap spacing produces a natural compact gap (~6px) for spaces.
+        return SizedBox(
+          key: _tokenKeys[index],
+          width: token.surface.contains('\n') ? double.infinity : 0,
+          height: 0,
+        );
+      }
       return AnimatedContainer(
         key: _tokenKeys[index],
         duration: const Duration(milliseconds: 100),
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+        padding: LearningTokenChipStyle.punctuationPadding,
         decoration: BoxDecoration(
           color: selected ? _accentSoft.withValues(alpha: 0.65) : null,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: LearningTokenChipStyle.chipBorderRadius,
         ),
-        child: Text(token.surface, style: const TextStyle(fontSize: 14)),
+        child: Text(
+          token.surface,
+          style: const TextStyle(
+            fontSize: LearningTokenChipStyle.fontSize,
+            height: LearningTokenChipStyle.lineHeight,
+          ),
+        ),
       );
     }
     return GestureDetector(
@@ -619,15 +635,16 @@ class _LearningSentenceDialogState extends State<_LearningSentenceDialog> {
       child: AnimatedContainer(
         key: _tokenKeys[index],
         duration: const Duration(milliseconds: 100),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        padding: LearningTokenChipStyle.chipPadding,
         decoration: BoxDecoration(
           color: selected ? _accentSoft : _surfaceMuted,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: LearningTokenChipStyle.chipBorderRadius,
         ),
         child: Text(
           token.surface,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: LearningTokenChipStyle.fontSize,
+            height: LearningTokenChipStyle.lineHeight,
             fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
             color: selected ? _accentText : const Color(0xFF2A2D38),
           ),

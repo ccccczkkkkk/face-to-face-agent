@@ -401,8 +401,9 @@ class _LearningWorkspaceState extends State<LearningWorkspace> {
                     child: tokens.isEmpty
                         ? Text(text)
                         : Wrap(
-                            spacing: 4,
-                            runSpacing: 5,
+                            spacing: LearningTokenChipStyle.wrapSpacing,
+                            runSpacing: LearningTokenChipStyle.wrapRunSpacing,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               for (
                                 var tokenIndex = 0;
@@ -480,22 +481,40 @@ class _LearningWorkspaceState extends State<LearningWorkspace> {
         index >= selection.firstIndex &&
         index <= selection.lastIndex;
     if (!token.selectable) {
+      if (token.surface.trim().isEmpty) {
+        return SizedBox(
+          width: token.surface.contains('\n') ? double.infinity : 0,
+          height: 0,
+        );
+      }
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Text(token.surface),
+        padding: LearningTokenChipStyle.punctuationPadding,
+        child: Text(
+          token.surface,
+          style: const TextStyle(
+            fontSize: LearningTokenChipStyle.fontSize,
+            height: LearningTokenChipStyle.lineHeight,
+          ),
+        ),
       );
     }
     return InkWell(
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: LearningTokenChipStyle.chipBorderRadius,
       onTap: () => _selectToken(segment, side, index),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        padding: LearningTokenChipStyle.chipPadding,
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFDCD9EC) : const Color(0xFFEDEEF2),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: LearningTokenChipStyle.chipBorderRadius,
         ),
-        child: Text(token.surface),
+        child: Text(
+          token.surface,
+          style: const TextStyle(
+            fontSize: LearningTokenChipStyle.fontSize,
+            height: LearningTokenChipStyle.lineHeight,
+          ),
+        ),
       ),
     );
   }
