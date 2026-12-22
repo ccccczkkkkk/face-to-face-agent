@@ -231,6 +231,8 @@
   "imageOcrRerun": "再認識",
   "imageOcrViewImage": "画像",
   "imageOcrViewText": "テキスト",
+  "imageOcrGroupLine": "行",
+  "imageOcrGroupParagraph": "段",
   "imageOcrTokenizeAll": "全文を形態素解析",
   "imageOcrPasteClipboard": "貼り付け",
   "imageOcrImportFile": "画像を開く",

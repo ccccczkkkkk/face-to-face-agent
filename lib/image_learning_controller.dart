@@ -5,31 +5,36 @@ import 'package:flutter/foundation.dart';
 import 'app_session.dart';
 import 'image_learning_models.dart';
 import 'image_learning_service.dart';
+import 'image_ocr_grouper.dart';
 import 'learning_models.dart';
 import 'session_storage.dart';
 import 'session_sync_service.dart';
 
 class ImageLearningController extends ChangeNotifier {
   static const String _ocrEngineSettingKey = 'image_ocr_engine';
+  static const String _groupParagraphsSettingKey = 'image_ocr_group_paragraphs';
 
   ImageLearningController({
     required this.session,
     ImageLearningService? service,
   }) : _service = service ?? ImageLearningService() {
-    unawaited(_loadSavedEngine());
+    unawaited(_loadSavedSettings());
   }
 
   final AppSession session;
   final ImageLearningService _service;
 
+  bool _disposed = false;
   bool _loading = false;
   bool _showTextView = false;
+  bool _groupParagraphs = true;
   Object? _error;
   int _pageIndex = 0;
   ImageOcrEngine _ocrEngine = ImageOcrEngine.local;
 
   bool get loading => _loading;
   bool get showTextView => _showTextView;
+  bool get groupParagraphs => _groupParagraphs;
   bool get supported => _service.isSupported;
   bool get isAndroid => _service.isAndroid;
   bool get isWindows => _service.isWindows;
@@ -48,15 +53,40 @@ class ImageLearningController extends ChangeNotifier {
     return value == 'auto' ? 'ja' : value;
   }
 
-  Future<void> _loadSavedEngine() async {
+  Future<void> _loadSavedSettings() async {
     try {
-      final raw = await SessionStorage.loadAppSetting(_ocrEngineSettingKey);
-      if (raw.trim().isEmpty) return;
-      _ocrEngine = ImageOcrEngine.fromName(raw);
-      notifyListeners();
+      var changed = false;
+      final rawEngine = await SessionStorage.loadAppSetting(
+        _ocrEngineSettingKey,
+      );
+      if (rawEngine.trim().isNotEmpty) {
+        final nextEngine = ImageOcrEngine.fromName(rawEngine);
+        if (nextEngine != _ocrEngine) {
+          _ocrEngine = nextEngine;
+          changed = true;
+        }
+      }
+      final rawGroup = await SessionStorage.loadAppSetting(
+        _groupParagraphsSettingKey,
+      );
+      if (rawGroup.trim().isNotEmpty) {
+        final normalized = rawGroup.trim().toLowerCase();
+        final nextGroup = normalized != 'false' && normalized != '0';
+        if (nextGroup != _groupParagraphs) {
+          _groupParagraphs = nextGroup;
+          changed = true;
+        }
+      }
+      if (changed && !_disposed) notifyListeners();
     } catch (_) {
-      // Default to local OCR if settings cannot be read.
+      // Keep defaults if settings cannot be read.
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   void setOcrEngine(ImageOcrEngine engine) {
@@ -70,6 +100,26 @@ class ImageLearningController extends ChangeNotifier {
     if (_showTextView == value) return;
     _showTextView = value;
     notifyListeners();
+  }
+
+  void setGroupParagraphs(bool value) {
+    if (_groupParagraphs == value) return;
+    _groupParagraphs = value;
+    notifyListeners();
+    unawaited(
+      SessionStorage.saveAppSetting(
+        _groupParagraphsSettingKey,
+        value ? 'true' : 'false',
+      ),
+    );
+  }
+
+  List<ImageTextRegion> displayRegions(ImageLearningPageData page) {
+    return groupRegionsForDisplay(
+      page,
+      groupParagraphs: _groupParagraphs,
+      isAndroid: isAndroid,
+    );
   }
 
   void setSourceLanguage(String value) {
@@ -218,7 +268,17 @@ class ImageLearningController extends ChangeNotifier {
     final index = session.learningSegments.indexWhere(
       (segment) => segment.segmentId == region.segmentId,
     );
-    if (index >= 0) return session.learningSegments[index];
+    if (index >= 0) {
+      final existing = session.learningSegments[index];
+      if (region.regionId.startsWith('para_') &&
+          existing.sourceText != region.originalText &&
+          existing.editedAt.isEmpty) {
+        existing.sourceText = region.originalText;
+        existing.originalSourceText = region.originalText;
+        existing.sourceTokens = [];
+      }
+      return existing;
+    }
     final segment = LearningSegment(
       segmentId: region.segmentId,
       sourceText: region.originalText,

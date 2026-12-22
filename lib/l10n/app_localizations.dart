@@ -796,6 +796,18 @@ abstract class AppLocalizations {
   /// **'文本'**
   String get imageOcrViewText;
 
+  /// No description provided for @imageOcrGroupLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'行'**
+  String get imageOcrGroupLine;
+
+  /// No description provided for @imageOcrGroupParagraph.
+  ///
+  /// In zh, this message translates to:
+  /// **'段'**
+  String get imageOcrGroupParagraph;
+
   /// No description provided for @imageOcrTokenizeAll.
   ///
   /// In zh, this message translates to:

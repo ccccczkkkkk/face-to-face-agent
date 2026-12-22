@@ -414,6 +414,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageOcrViewText => 'Text';
 
   @override
+  String get imageOcrGroupLine => 'Line';
+
+  @override
+  String get imageOcrGroupParagraph => 'Para';
+
+  @override
   String get imageOcrTokenizeAll => 'Tokenize All';
 
   @override

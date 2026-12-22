@@ -101,6 +101,9 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
       listenable: _controller,
       builder: (context, _) {
         final page = _controller.currentPage;
+        final displayRegions = page == null
+            ? const <ImageTextRegion>[]
+            : _controller.displayRegions(page);
         final scaffold = Scaffold(
           appBar: AppBar(
             title: Text(l10n.sessionModeImageLearning),
@@ -123,10 +126,12 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                   loading: _controller.loading,
                   hasPage: page != null,
                   showTextView: _controller.showTextView,
+                  groupParagraphs: _controller.groupParagraphs,
                   engineLabel: (e) => _engineLabel(l10n, e.name),
                   onEngineChanged: _controller.setOcrEngine,
                   onRerun: _controller.reRecognizeCurrentPage,
                   onToggleView: _controller.setShowTextView,
+                  onToggleGroupParagraphs: _controller.setGroupParagraphs,
                   onPaste: _handlePaste,
                   onImportFile: _controller.importFile,
                 ),
@@ -148,7 +153,7 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                         l10n.imageOcrElapsedMs(
                           _engineLabel(l10n, page.ocrEngine),
                           page.ocrElapsedMs!,
-                          page.regions.length,
+                          displayRegions.length,
                         ),
                         style: const TextStyle(
                           fontSize: 11,
@@ -179,11 +184,13 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                     : (_controller.showTextView
                           ? _ExtractedTextView(
                               page: page,
+                              regions: displayRegions,
                               onRegionTap: _openRegion,
                               onTokenizeAll: () => unawaited(_openFullText(page)),
                             )
                           : _ImagePageCanvas(
                               page: page,
+                              regions: displayRegions,
                               onRegionTap: _openRegion,
                             )),
               ),
@@ -229,10 +236,12 @@ class _OcrToolbar extends StatelessWidget {
     required this.loading,
     required this.hasPage,
     required this.showTextView,
+    required this.groupParagraphs,
     required this.engineLabel,
     required this.onEngineChanged,
     required this.onRerun,
     required this.onToggleView,
+    required this.onToggleGroupParagraphs,
     required this.onPaste,
     required this.onImportFile,
   });
@@ -242,10 +251,12 @@ class _OcrToolbar extends StatelessWidget {
   final bool loading;
   final bool hasPage;
   final bool showTextView;
+  final bool groupParagraphs;
   final String Function(ImageOcrEngine) engineLabel;
   final ValueChanged<ImageOcrEngine> onEngineChanged;
   final Future<void> Function() onRerun;
   final ValueChanged<bool> onToggleView;
+  final ValueChanged<bool> onToggleGroupParagraphs;
   final Future<void> Function() onPaste;
   final Future<void> Function() onImportFile;
 
@@ -312,6 +323,26 @@ class _OcrToolbar extends StatelessWidget {
               selected: {showTextView},
               onSelectionChanged: (s) => onToggleView(s.first),
             ),
+            const SizedBox(width: 8),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l10n.imageOcrGroupLine),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l10n.imageOcrGroupParagraph),
+                ),
+              ],
+              selected: {groupParagraphs},
+              onSelectionChanged: (s) => onToggleGroupParagraphs(s.first),
+            ),
           ],
           if (isWindows) ...[
             const SizedBox(width: 8),
@@ -336,11 +367,13 @@ class _OcrToolbar extends StatelessWidget {
 class _ExtractedTextView extends StatelessWidget {
   const _ExtractedTextView({
     required this.page,
+    required this.regions,
     required this.onRegionTap,
     required this.onTokenizeAll,
   });
 
   final ImageLearningPageData page;
+  final List<ImageTextRegion> regions;
   final Future<void> Function(
     ImageLearningPageData page,
     ImageTextRegion region,
@@ -373,10 +406,10 @@ class _ExtractedTextView extends StatelessWidget {
           const SizedBox(height: 10),
           Expanded(
             child: ListView.separated(
-              itemCount: page.regions.length,
+              itemCount: regions.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final region = page.regions[index];
+                final region = regions[index];
                 return Material(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -553,9 +586,14 @@ class _EmptyImageLearningState extends StatelessWidget {
 }
 
 class _ImagePageCanvas extends StatelessWidget {
-  const _ImagePageCanvas({required this.page, required this.onRegionTap});
+  const _ImagePageCanvas({
+    required this.page,
+    required this.regions,
+    required this.onRegionTap,
+  });
 
   final ImageLearningPageData page;
+  final List<ImageTextRegion> regions;
   final Future<void> Function(
     ImageLearningPageData page,
     ImageTextRegion region,
@@ -599,7 +637,7 @@ class _ImagePageCanvas extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final region in page.regions)
+                  for (final region in regions)
                     Positioned(
                       left: region.left * width,
                       top: region.top * height,

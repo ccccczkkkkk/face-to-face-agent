@@ -231,6 +231,8 @@
   "imageOcrRerun": "Re-run OCR",
   "imageOcrViewImage": "Image",
   "imageOcrViewText": "Text",
+  "imageOcrGroupLine": "Line",
+  "imageOcrGroupParagraph": "Para",
   "imageOcrTokenizeAll": "Tokenize All",
   "imageOcrPasteClipboard": "Paste",
   "imageOcrImportFile": "Open Image",

@@ -231,6 +231,8 @@
   "imageOcrRerun": "重识别",
   "imageOcrViewImage": "原图",
   "imageOcrViewText": "文本",
+  "imageOcrGroupLine": "行",
+  "imageOcrGroupParagraph": "段",
   "imageOcrTokenizeAll": "全文分词",
   "imageOcrPasteClipboard": "粘贴截图",
   "imageOcrImportFile": "选择图片",

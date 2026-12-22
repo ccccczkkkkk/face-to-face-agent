@@ -194,10 +194,14 @@ class ImageLearningService {
         blockIndex++
       ) {
         final block = recognized.blocks[blockIndex];
+        // Keep line-level regions with native blockIndex preserved so toggling
+        // between Line and Paragraph modes requires no re-recognition.
+        var emittedLine = false;
         for (var lineIndex = 0; lineIndex < block.lines.length; lineIndex++) {
           final line = block.lines[lineIndex];
           final text = line.text.trim();
           if (text.isEmpty) continue;
+          emittedLine = true;
           final regionId = '${page.pageId}_b${blockIndex}_l$lineIndex';
           final rect = line.boundingBox;
           lines.add(text);
@@ -224,6 +228,37 @@ class ImageLearningService {
               language: line.recognizedLanguages.isEmpty
                   ? sourceLanguage
                   : line.recognizedLanguages.first,
+            ),
+          );
+        }
+        if (!emittedLine) {
+          final text = block.text.trim();
+          if (text.isEmpty) continue;
+          final regionId = '${page.pageId}_b${blockIndex}_l0';
+          final rect = block.boundingBox;
+          lines.add(text);
+          regions.add(
+            ImageTextRegion(
+              regionId: regionId,
+              segmentId: regionId,
+              originalText: text,
+              blockIndex: blockIndex,
+              lineIndex: 0,
+              left: _normalized(rect.left, page.width),
+              top: _normalized(rect.top, page.height),
+              right: _normalized(rect.right, page.width),
+              bottom: _normalized(rect.bottom, page.height),
+              cornerPoints: block.cornerPoints
+                  .map(
+                    (point) => ImageLearningPoint(
+                      x: _normalized(point.x.toDouble(), page.width),
+                      y: _normalized(point.y.toDouble(), page.height),
+                    ),
+                  )
+                  .toList(),
+              language: block.recognizedLanguages.isEmpty
+                  ? sourceLanguage
+                  : block.recognizedLanguages.first,
             ),
           );
         }

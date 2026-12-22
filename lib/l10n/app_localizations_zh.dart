@@ -396,6 +396,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageOcrViewText => '文本';
 
   @override
+  String get imageOcrGroupLine => '行';
+
+  @override
+  String get imageOcrGroupParagraph => '段';
+
+  @override
   String get imageOcrTokenizeAll => '全文分词';
 
   @override

@@ -403,6 +403,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get imageOcrViewText => 'テキスト';
 
   @override
+  String get imageOcrGroupLine => '行';
+
+  @override
+  String get imageOcrGroupParagraph => '段';
+
+  @override
   String get imageOcrTokenizeAll => '全文を形態素解析';
 
   @override
