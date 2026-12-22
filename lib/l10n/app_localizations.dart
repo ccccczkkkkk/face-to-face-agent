@@ -753,6 +753,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'音频处理失败：{reason}'**
   String audioCaptureFailed(String reason);
+
+  /// No description provided for @imageOcrEngineLocalAndroid.
+  ///
+  /// In zh, this message translates to:
+  /// **'ML Kit'**
+  String get imageOcrEngineLocalAndroid;
+
+  /// No description provided for @imageOcrEngineLocalWindows.
+  ///
+  /// In zh, this message translates to:
+  /// **'Win OCR'**
+  String get imageOcrEngineLocalWindows;
+
+  /// No description provided for @imageOcrEngineRapidOcr.
+  ///
+  /// In zh, this message translates to:
+  /// **'RapidOCR'**
+  String get imageOcrEngineRapidOcr;
+
+  /// No description provided for @imageOcrEngineGemini.
+  ///
+  /// In zh, this message translates to:
+  /// **'Gemini'**
+  String get imageOcrEngineGemini;
+
+  /// No description provided for @imageOcrRerun.
+  ///
+  /// In zh, this message translates to:
+  /// **'重识别'**
+  String get imageOcrRerun;
+
+  /// No description provided for @imageOcrViewImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'原图'**
+  String get imageOcrViewImage;
+
+  /// No description provided for @imageOcrViewText.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本'**
+  String get imageOcrViewText;
+
+  /// No description provided for @imageOcrTokenizeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全文分词'**
+  String get imageOcrTokenizeAll;
+
+  /// No description provided for @imageOcrPasteClipboard.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴截图'**
+  String get imageOcrPasteClipboard;
+
+  /// No description provided for @imageOcrImportFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择图片'**
+  String get imageOcrImportFile;
+
+  /// No description provided for @imageOcrClipboardEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'剪贴板中没有图片'**
+  String get imageOcrClipboardEmpty;
+
+  /// No description provided for @imageOcrNoText.
+  ///
+  /// In zh, this message translates to:
+  /// **'未识别到文字'**
+  String get imageOcrNoText;
+
+  /// No description provided for @imageOcrElapsedMs.
+  ///
+  /// In zh, this message translates to:
+  /// **'{engine} · {ms} ms · {count} 块'**
+  String imageOcrElapsedMs(String engine, int ms, int count);
 }
 
 class _AppLocalizationsDelegate

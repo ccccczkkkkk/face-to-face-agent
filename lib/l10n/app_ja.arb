@@ -223,5 +223,31 @@
         "type": "String"
       }
     }
+  },
+  "imageOcrEngineLocalAndroid": "ML Kit",
+  "imageOcrEngineLocalWindows": "Win OCR",
+  "imageOcrEngineRapidOcr": "RapidOCR",
+  "imageOcrEngineGemini": "Gemini",
+  "imageOcrRerun": "再認識",
+  "imageOcrViewImage": "画像",
+  "imageOcrViewText": "テキスト",
+  "imageOcrTokenizeAll": "全文を形態素解析",
+  "imageOcrPasteClipboard": "貼り付け",
+  "imageOcrImportFile": "画像を開く",
+  "imageOcrClipboardEmpty": "クリップボードに画像がありません",
+  "imageOcrNoText": "文字が認識されませんでした",
+  "imageOcrElapsedMs": "{engine} · {ms} ms · {count} ブロック",
+  "@imageOcrElapsedMs": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

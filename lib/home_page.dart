@@ -328,10 +328,10 @@ class _HomePageState extends State<HomePage> {
                   icon: Icons.document_scanner_outlined,
                   tint: const Color(0xFF706A8C),
                   title: l10n.sessionModeImageLearning,
-                  description: _isAndroid
+                  description: (_isAndroid || _isWindowsDesktop)
                       ? l10n.createImageLearningDescription
                       : l10n.imageLearningUnsupportedDescription,
-                  enabled: _isAndroid,
+                  enabled: _isAndroid || _isWindowsDesktop,
                   onTap: () => Navigator.pop(context, SessionMode.image),
                 ),
               ],

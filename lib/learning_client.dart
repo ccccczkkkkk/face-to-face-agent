@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -152,17 +153,40 @@ class LearningClient {
     return LearningStudyItemDetail.fromJson(json);
   }
 
+  Future<Map<String, dynamic>> recognizeImage({
+    required String engine,
+    required Uint8List imageBytes,
+    required String mimeType,
+    required String sourceLanguage,
+  }) async {
+    return _request(
+      'POST',
+      '/ocr',
+      timeout: const Duration(seconds: 120),
+      body: {
+        'engine': engine,
+        'image_base64': base64Encode(imageBytes),
+        'mime_type': mimeType,
+        'source_language': sourceLanguage,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Duration? timeout,
   }) async {
     Object? lastError;
     for (final baseUrl in AppConfig.learningUrls) {
       try {
         final uri = Uri.parse('$baseUrl$path');
         final response = switch (method) {
-          'GET' => await _client.get(uri).timeout(const Duration(seconds: 12)),
+          'GET' =>
+            await _client
+                .get(uri)
+                .timeout(timeout ?? const Duration(seconds: 12)),
           'PUT' =>
             await _client
                 .put(
@@ -170,7 +194,7 @@ class LearningClient {
                   headers: const {'content-type': 'application/json'},
                   body: jsonEncode(body),
                 )
-                .timeout(const Duration(seconds: 90)),
+                .timeout(timeout ?? const Duration(seconds: 90)),
           _ =>
             await _client
                 .post(
@@ -178,7 +202,7 @@ class LearningClient {
                   headers: const {'content-type': 'application/json'},
                   body: jsonEncode(body),
                 )
-                .timeout(const Duration(seconds: 90)),
+                .timeout(timeout ?? const Duration(seconds: 90)),
         };
         if (response.statusCode < 200 || response.statusCode >= 300) {
           String detail = response.body;

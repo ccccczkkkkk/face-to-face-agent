@@ -27,6 +27,8 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   native_audio_plugin_ =
       std::make_unique<NativeAudioPlugin>(flutter_controller_->engine());
+  windows_ocr_plugin_ = std::make_unique<WindowsOcrPlugin>(
+      flutter_controller_->engine(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

@@ -223,5 +223,31 @@
         "type": "String"
       }
     }
+  },
+  "imageOcrEngineLocalAndroid": "ML Kit",
+  "imageOcrEngineLocalWindows": "Win OCR",
+  "imageOcrEngineRapidOcr": "RapidOCR",
+  "imageOcrEngineGemini": "Gemini",
+  "imageOcrRerun": "Re-run OCR",
+  "imageOcrViewImage": "Image",
+  "imageOcrViewText": "Text",
+  "imageOcrTokenizeAll": "Tokenize All",
+  "imageOcrPasteClipboard": "Paste",
+  "imageOcrImportFile": "Open Image",
+  "imageOcrClipboardEmpty": "No image found in clipboard",
+  "imageOcrNoText": "No text recognized",
+  "imageOcrElapsedMs": "{engine} · {ms} ms · {count} blocks",
+  "@imageOcrElapsedMs": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

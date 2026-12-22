@@ -380,4 +380,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String audioCaptureFailed(String reason) {
     return '音声処理に失敗しました：$reason';
   }
+
+  @override
+  String get imageOcrEngineLocalAndroid => 'ML Kit';
+
+  @override
+  String get imageOcrEngineLocalWindows => 'Win OCR';
+
+  @override
+  String get imageOcrEngineRapidOcr => 'RapidOCR';
+
+  @override
+  String get imageOcrEngineGemini => 'Gemini';
+
+  @override
+  String get imageOcrRerun => '再認識';
+
+  @override
+  String get imageOcrViewImage => '画像';
+
+  @override
+  String get imageOcrViewText => 'テキスト';
+
+  @override
+  String get imageOcrTokenizeAll => '全文を形態素解析';
+
+  @override
+  String get imageOcrPasteClipboard => '貼り付け';
+
+  @override
+  String get imageOcrImportFile => '画像を開く';
+
+  @override
+  String get imageOcrClipboardEmpty => 'クリップボードに画像がありません';
+
+  @override
+  String get imageOcrNoText => '文字が認識されませんでした';
+
+  @override
+  String imageOcrElapsedMs(String engine, int ms, int count) {
+    return '$engine · $ms ms · $count ブロック';
+  }
 }

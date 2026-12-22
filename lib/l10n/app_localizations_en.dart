@@ -391,4 +391,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String audioCaptureFailed(String reason) {
     return 'Audio processing failed: $reason';
   }
+
+  @override
+  String get imageOcrEngineLocalAndroid => 'ML Kit';
+
+  @override
+  String get imageOcrEngineLocalWindows => 'Win OCR';
+
+  @override
+  String get imageOcrEngineRapidOcr => 'RapidOCR';
+
+  @override
+  String get imageOcrEngineGemini => 'Gemini';
+
+  @override
+  String get imageOcrRerun => 'Re-run OCR';
+
+  @override
+  String get imageOcrViewImage => 'Image';
+
+  @override
+  String get imageOcrViewText => 'Text';
+
+  @override
+  String get imageOcrTokenizeAll => 'Tokenize All';
+
+  @override
+  String get imageOcrPasteClipboard => 'Paste';
+
+  @override
+  String get imageOcrImportFile => 'Open Image';
+
+  @override
+  String get imageOcrClipboardEmpty => 'No image found in clipboard';
+
+  @override
+  String get imageOcrNoText => 'No text recognized';
+
+  @override
+  String imageOcrElapsedMs(String engine, int ms, int count) {
+    return '$engine · $ms ms · $count blocks';
+  }
 }

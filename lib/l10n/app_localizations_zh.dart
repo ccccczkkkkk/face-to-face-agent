@@ -373,4 +373,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String audioCaptureFailed(String reason) {
     return '音频处理失败：$reason';
   }
+
+  @override
+  String get imageOcrEngineLocalAndroid => 'ML Kit';
+
+  @override
+  String get imageOcrEngineLocalWindows => 'Win OCR';
+
+  @override
+  String get imageOcrEngineRapidOcr => 'RapidOCR';
+
+  @override
+  String get imageOcrEngineGemini => 'Gemini';
+
+  @override
+  String get imageOcrRerun => '重识别';
+
+  @override
+  String get imageOcrViewImage => '原图';
+
+  @override
+  String get imageOcrViewText => '文本';
+
+  @override
+  String get imageOcrTokenizeAll => '全文分词';
+
+  @override
+  String get imageOcrPasteClipboard => '粘贴截图';
+
+  @override
+  String get imageOcrImportFile => '选择图片';
+
+  @override
+  String get imageOcrClipboardEmpty => '剪贴板中没有图片';
+
+  @override
+  String get imageOcrNoText => '未识别到文字';
+
+  @override
+  String imageOcrElapsedMs(String engine, int ms, int count) {
+    return '$engine · $ms ms · $count 块';
+  }
 }

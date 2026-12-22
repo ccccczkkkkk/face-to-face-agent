@@ -3,11 +3,13 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_session.dart';
 import 'image_learning_controller.dart';
 import 'image_learning_models.dart';
 import 'l10n/app_localizations.dart';
+import 'learning_models.dart';
 import 'learning_sentence_dialog.dart';
 import 'operation_feedback.dart';
 
@@ -35,11 +37,18 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
     super.dispose();
   }
 
-  Future<void> _openRegion(
-    ImageLearningPageData page,
-    ImageTextRegion region,
-  ) async {
-    final segment = _controller.segmentFor(page, region);
+  String _engineLabel(AppLocalizations l10n, String engineName) {
+    return switch (ImageOcrEngine.fromName(engineName)) {
+      ImageOcrEngine.local =>
+        _controller.isWindows
+            ? l10n.imageOcrEngineLocalWindows
+            : l10n.imageOcrEngineLocalAndroid,
+      ImageOcrEngine.rapidocr => l10n.imageOcrEngineRapidOcr,
+      ImageOcrEngine.gemini => l10n.imageOcrEngineGemini,
+    };
+  }
+
+  Future<void> _openSegment(LearningSegment segment) async {
     await showLearningSentenceDialog(
       context: context,
       sessionId: widget.session.id,
@@ -63,6 +72,28 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
     );
   }
 
+  Future<void> _openRegion(
+    ImageLearningPageData page,
+    ImageTextRegion region,
+  ) async {
+    await _openSegment(_controller.segmentFor(page, region));
+  }
+
+  Future<void> _openFullText(ImageLearningPageData page) async {
+    if (page.effectiveFullText.trim().isEmpty) return;
+    await _openSegment(_controller.fullTextSegmentFor(page));
+  }
+
+  Future<void> _handlePaste() async {
+    if (!_controller.isWindows || _controller.loading) return;
+    final found = await _controller.pasteClipboard();
+    if (!mounted || found || _controller.error != null) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.imageOcrClipboardEmpty)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -70,7 +101,7 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
       listenable: _controller,
       builder: (context, _) {
         final page = _controller.currentPage;
-        return Scaffold(
+        final scaffold = Scaffold(
           appBar: AppBar(
             title: Text(l10n.sessionModeImageLearning),
             actions: [
@@ -85,6 +116,49 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
           ),
           body: Column(
             children: [
+              if (_controller.supported)
+                _OcrToolbar(
+                  engine: _controller.ocrEngine,
+                  isWindows: _controller.isWindows,
+                  loading: _controller.loading,
+                  hasPage: page != null,
+                  showTextView: _controller.showTextView,
+                  engineLabel: (e) => _engineLabel(l10n, e.name),
+                  onEngineChanged: _controller.setOcrEngine,
+                  onRerun: _controller.reRecognizeCurrentPage,
+                  onToggleView: _controller.setShowTextView,
+                  onPaste: _handlePaste,
+                  onImportFile: _controller.importFile,
+                ),
+              if (page != null && page.ocrElapsedMs != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8E5F2),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        l10n.imageOcrElapsedMs(
+                          _engineLabel(l10n, page.ocrEngine),
+                          page.ocrElapsedMs!,
+                          page.regions.length,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5D5775),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (_controller.error != null)
                 _ErrorBanner(
                   message: l10n.imageLearningScanFailed(
@@ -96,10 +170,22 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                 child: page == null
                     ? _EmptyImageLearningState(
                         supported: _controller.supported,
+                        isWindows: _controller.isWindows,
                         loading: _controller.loading,
                         onScan: _controller.scan,
+                        onImportFile: _controller.importFile,
+                        onPaste: _handlePaste,
                       )
-                    : _ImagePageCanvas(page: page, onRegionTap: _openRegion),
+                    : (_controller.showTextView
+                          ? _ExtractedTextView(
+                              page: page,
+                              onRegionTap: _openRegion,
+                              onTokenizeAll: () => unawaited(_openFullText(page)),
+                            )
+                          : _ImagePageCanvas(
+                              page: page,
+                              onRegionTap: _openRegion,
+                            )),
               ),
               if (page != null)
                 _PageNavigation(
@@ -109,7 +195,7 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                 ),
             ],
           ),
-          floatingActionButton: _controller.supported && page != null
+          floatingActionButton: _controller.isAndroid && page != null
               ? FloatingActionButton(
                   tooltip: l10n.imageLearningAddPages,
                   onPressed: _controller.loading ? null : _controller.scan,
@@ -122,7 +208,217 @@ class _ImageLearningPageState extends State<ImageLearningPage> {
                 )
               : null,
         );
+
+        if (!_controller.isWindows) return scaffold;
+        return CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.keyV, control: true):
+                () => unawaited(_handlePaste()),
+          },
+          child: Focus(autofocus: true, child: scaffold),
+        );
       },
+    );
+  }
+}
+
+class _OcrToolbar extends StatelessWidget {
+  const _OcrToolbar({
+    required this.engine,
+    required this.isWindows,
+    required this.loading,
+    required this.hasPage,
+    required this.showTextView,
+    required this.engineLabel,
+    required this.onEngineChanged,
+    required this.onRerun,
+    required this.onToggleView,
+    required this.onPaste,
+    required this.onImportFile,
+  });
+
+  final ImageOcrEngine engine;
+  final bool isWindows;
+  final bool loading;
+  final bool hasPage;
+  final bool showTextView;
+  final String Function(ImageOcrEngine) engineLabel;
+  final ValueChanged<ImageOcrEngine> onEngineChanged;
+  final Future<void> Function() onRerun;
+  final ValueChanged<bool> onToggleView;
+  final Future<void> Function() onPaste;
+  final Future<void> Function() onImportFile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFD9DAE3)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<ImageOcrEngine>(
+                isDense: true,
+                value: engine,
+                borderRadius: BorderRadius.circular(14),
+                onChanged: loading
+                    ? null
+                    : (value) {
+                        if (value != null) onEngineChanged(value);
+                      },
+                items: [
+                  for (final item in ImageOcrEngine.values)
+                    DropdownMenuItem(
+                      value: item,
+                      child: Text(
+                        engineLabel(item),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (hasPage) ...[
+            const SizedBox(width: 8),
+            FilledButton.tonalIcon(
+              onPressed: loading ? null : () => unawaited(onRerun()),
+              icon: loading
+                  ? const SizedBox.square(
+                      dimension: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(l10n.imageOcrRerun),
+            ),
+            const SizedBox(width: 8),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l10n.imageOcrViewImage),
+                ),
+                ButtonSegment(value: true, label: Text(l10n.imageOcrViewText)),
+              ],
+              selected: {showTextView},
+              onSelectionChanged: (s) => onToggleView(s.first),
+            ),
+          ],
+          if (isWindows) ...[
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: loading ? null : () => unawaited(onPaste()),
+              icon: const Icon(Icons.content_paste_rounded, size: 16),
+              label: Text(l10n.imageOcrPasteClipboard),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton.icon(
+              onPressed: loading ? null : () => unawaited(onImportFile()),
+              icon: const Icon(Icons.folder_open_rounded, size: 16),
+              label: Text(l10n.imageOcrImportFile),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ExtractedTextView extends StatelessWidget {
+  const _ExtractedTextView({
+    required this.page,
+    required this.onRegionTap,
+    required this.onTokenizeAll,
+  });
+
+  final ImageLearningPageData page;
+  final Future<void> Function(
+    ImageLearningPageData page,
+    ImageTextRegion region,
+  )
+  onRegionTap;
+  final VoidCallback onTokenizeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasText = page.effectiveFullText.trim().isNotEmpty;
+    if (!hasText) {
+      return Center(
+        child: Text(
+          l10n.imageOcrNoText,
+          style: const TextStyle(color: Color(0xFF747784)),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: onTokenizeAll,
+            icon: const Icon(Icons.auto_awesome_mosaic_rounded, size: 18),
+            label: Text(l10n.imageOcrTokenizeAll),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView.separated(
+              itemCount: page.regions.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final region = page.regions[index];
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => unawaited(onRegionTap(page, region)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${index + 1}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF8D90A0),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              region.originalText,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -158,20 +454,26 @@ class _LanguagePicker extends StatelessWidget {
 class _EmptyImageLearningState extends StatelessWidget {
   const _EmptyImageLearningState({
     required this.supported,
+    required this.isWindows,
     required this.loading,
     required this.onScan,
+    required this.onImportFile,
+    required this.onPaste,
   });
 
   final bool supported;
+  final bool isWindows;
   final bool loading;
   final Future<void> Function() onScan;
+  final Future<void> Function() onImportFile;
+  final Future<void> Function() onPaste;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: const BoxConstraints(maxWidth: 380),
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(
@@ -209,7 +511,7 @@ class _EmptyImageLearningState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(height: 1.45, color: Color(0xFF747784)),
               ),
-              if (supported) ...[
+              if (supported && !isWindows) ...[
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: loading ? null : onScan,
@@ -220,6 +522,26 @@ class _EmptyImageLearningState extends StatelessWidget {
                         )
                       : const Icon(Icons.add_a_photo_outlined),
                   label: Text(l10n.imageLearningStartScan),
+                ),
+              ],
+              if (isWindows) ...[
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: loading ? null : onPaste,
+                      icon: const Icon(Icons.content_paste_rounded),
+                      label: Text('${l10n.imageOcrPasteClipboard} (Ctrl+V)'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: loading ? null : onImportFile,
+                      icon: const Icon(Icons.folder_open_rounded),
+                      label: Text(l10n.imageOcrImportFile),
+                    ),
+                  ],
                 ),
               ],
             ],
@@ -381,8 +703,16 @@ class _ErrorBanner extends StatelessWidget {
         children: [
           const Icon(Icons.error_outline_rounded, color: Color(0xFF9A5555)),
           const SizedBox(width: 10),
-          Expanded(child: Text(message)),
-          IconButton(onPressed: onClose, icon: const Icon(Icons.close_rounded)),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Color(0xFF6B3A3A)),
+            ),
+          ),
+          IconButton(
+            onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, color: Color(0xFF6B3A3A)),
+          ),
         ],
       ),
     );

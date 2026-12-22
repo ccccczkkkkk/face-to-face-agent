@@ -86,6 +86,20 @@ class ImageTextRegion {
   };
 }
 
+enum ImageOcrEngine {
+  local,
+  rapidocr,
+  gemini;
+
+  static ImageOcrEngine fromName(String? raw) {
+    return switch ((raw ?? '').trim().toLowerCase()) {
+      'rapidocr' => ImageOcrEngine.rapidocr,
+      'gemini' => ImageOcrEngine.gemini,
+      _ => ImageOcrEngine.local,
+    };
+  }
+}
+
 class ImageLearningPageData {
   const ImageLearningPageData({
     required this.pageId,
@@ -96,6 +110,9 @@ class ImageLearningPageData {
     required this.regions,
     required this.createdAt,
     this.imageUploaded = false,
+    this.ocrEngine = '',
+    this.ocrElapsedMs,
+    this.ocrFullText = '',
   });
 
   final String pageId;
@@ -106,17 +123,38 @@ class ImageLearningPageData {
   final List<ImageTextRegion> regions;
   final String createdAt;
   final bool imageUploaded;
+  final String ocrEngine;
+  final int? ocrElapsedMs;
+  final String ocrFullText;
 
-  ImageLearningPageData copyWith({String? imagePath, bool? imageUploaded}) {
+  String get effectiveFullText {
+    if (ocrFullText.trim().isNotEmpty) return ocrFullText;
+    return regions.map((r) => r.originalText).where((t) => t.isNotEmpty).join('\n');
+  }
+
+  ImageLearningPageData copyWith({
+    String? imagePath,
+    bool? imageUploaded,
+    int? width,
+    int? height,
+    String? sourceLanguage,
+    List<ImageTextRegion>? regions,
+    String? ocrEngine,
+    int? ocrElapsedMs,
+    String? ocrFullText,
+  }) {
     return ImageLearningPageData(
       pageId: pageId,
       imagePath: imagePath ?? this.imagePath,
-      width: width,
-      height: height,
-      sourceLanguage: sourceLanguage,
-      regions: regions,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      regions: regions ?? this.regions,
       createdAt: createdAt,
       imageUploaded: imageUploaded ?? this.imageUploaded,
+      ocrEngine: ocrEngine ?? this.ocrEngine,
+      ocrElapsedMs: ocrElapsedMs ?? this.ocrElapsedMs,
+      ocrFullText: ocrFullText ?? this.ocrFullText,
     );
   }
 
@@ -140,6 +178,9 @@ class ImageLearningPageData {
           : const [],
       createdAt: (json['createdAt'] ?? '').toString(),
       imageUploaded: json['imageUploaded'] == true,
+      ocrEngine: (json['ocrEngine'] ?? '').toString(),
+      ocrElapsedMs: (json['ocrElapsedMs'] as num?)?.toInt(),
+      ocrFullText: (json['ocrFullText'] ?? '').toString(),
     );
   }
 
@@ -152,5 +193,8 @@ class ImageLearningPageData {
     'regions': regions.map((region) => region.toJson()).toList(),
     'createdAt': createdAt,
     'imageUploaded': imageUploaded,
+    'ocrEngine': ocrEngine,
+    'ocrElapsedMs': ocrElapsedMs,
+    'ocrFullText': ocrFullText,
   };
 }

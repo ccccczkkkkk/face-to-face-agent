@@ -223,5 +223,31 @@
         "type": "String"
       }
     }
+  },
+  "imageOcrEngineLocalAndroid": "ML Kit",
+  "imageOcrEngineLocalWindows": "Win OCR",
+  "imageOcrEngineRapidOcr": "RapidOCR",
+  "imageOcrEngineGemini": "Gemini",
+  "imageOcrRerun": "重识别",
+  "imageOcrViewImage": "原图",
+  "imageOcrViewText": "文本",
+  "imageOcrTokenizeAll": "全文分词",
+  "imageOcrPasteClipboard": "粘贴截图",
+  "imageOcrImportFile": "选择图片",
+  "imageOcrClipboardEmpty": "剪贴板中没有图片",
+  "imageOcrNoText": "未识别到文字",
+  "imageOcrElapsedMs": "{engine} · {ms} ms · {count} 块",
+  "@imageOcrElapsedMs": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
